@@ -1,0 +1,23 @@
+{
+  "name": "sensitivity_v0",
+  "C": 32.0,
+  "trained_on": "scorpion.synth seed=7 per_template=40",
+  "samples": 2560,
+  "labels_note": "illustrative synthetic labels, not an institutional classification",
+  "lofo_macro_f1": 0.6135944765115835,
+  "lofo_accuracy": 0.63046875,
+  "format": 1,
+  "feature_version": 1,
+  "dim": 32768,
+  "levels": [
+    "public",
+    "internal",
+    "confidential",
+    "top_secret"
+  ],
+  "thresholds": {
+    "internal": 0.5,
+    "confidential": 0.5,
+    "top_secret": 0.5
+  }
+}

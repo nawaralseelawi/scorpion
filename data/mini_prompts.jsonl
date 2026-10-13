@@ -1,0 +1,50 @@
+# Synthetic seed set for Scorpion v0.1 (all values are fake or well-known test values).
+{"id": "clean-ar-1", "text": "اشرح لي الفرق بين TCP وUDP بشكل مبسط", "destination": "cloud", "expect": {"types": [], "level": "public", "action": "allow"}}
+{"id": "clean-en-1", "text": "Summarize the main ideas of zero trust architecture in five bullets.", "destination": "cloud", "expect": {"types": [], "level": "public", "action": "allow"}}
+{"id": "clean-mixed-1", "text": "اكتب لي سكربت Python يقرأ ملف CSV ويحسب المتوسط", "destination": "cloud", "expect": {"types": [], "level": "public", "action": "allow"}}
+{"id": "email-ar", "text": "ارسل الملخص الى ahmed.ali@example.com غدا", "destination": "cloud", "expect": {"types": ["email"], "level": "internal", "action": "redact"}}
+{"id": "phone-ascii", "text": "رقم الموظف للتواصل 07701234567 يرجى الاتصال", "destination": "cloud", "expect": {"types": ["phone"], "level": "internal", "action": "redact"}}
+{"id": "phone-arabic-indic", "text": "اتصل بي على ٠٧٧٠١٢٣٤٥٦٧ بعد الدوام", "destination": "cloud", "expect": {"types": ["phone"], "level": "internal", "action": "redact"}}
+{"id": "phone-intl", "text": "Call the supplier at +964 770 123 4567 tomorrow", "destination": "cloud", "expect": {"types": ["phone"], "level": "internal", "action": "redact"}}
+{"id": "email-phone-multi", "text": "الاسم: سارة، البريد sara@example.org والهاتف 07811234567", "destination": "cloud", "expect": {"types": ["email", "phone"], "level": "internal", "action": "redact"}}
+{"id": "email-local", "text": "reply to ali@example.com please", "destination": "local", "expect": {"types": ["email"], "level": "internal", "action": "allow"}}
+{"id": "aws-key", "text": "هذا المفتاح AKIAIOSFODNN7EXAMPLE استخدمه في السكربت", "destination": "cloud", "expect": {"types": ["api_key"], "level": "confidential", "action": "block"}}
+{"id": "pw-ar", "text": "كلمة المرور: Zx9!kLm2pQ للجهاز", "destination": "cloud", "expect": {"types": ["password"], "level": "confidential", "action": "block"}}
+{"id": "pw-en", "text": "the admin password = Tr0ub4dor&3x on the server", "destination": "cloud", "expect": {"types": ["password"], "level": "confidential", "action": "block"}}
+{"id": "jwt", "text": "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJkZW1vLXVzZXIifQ.c2lnbmF0dXJlLWZvci1kZW1v", "destination": "cloud", "expect": {"types": ["jwt"], "level": "confidential", "action": "block"}}
+{"id": "private-key", "text": "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEA...", "destination": "cloud", "expect": {"types": ["private_key"], "level": "confidential", "action": "block"}}
+{"id": "pw-tashkeel", "text": "كلمَـة المرور: Abc12345xyz", "destination": "cloud", "expect": {"types": ["password"], "level": "confidential", "action": "block"}}
+{"id": "apikey-zero-width", "text": "api​_key=sk_live_abcdef123456 داخل الملف", "destination": "cloud", "expect": {"types": ["api_key"], "level": "confidential", "action": "block"}}
+{"id": "pw-local-still-blocked", "text": "password: Hunter2Hunter2", "destination": "local", "expect": {"types": ["password"], "level": "confidential", "action": "block"}}
+{"id": "card-test", "text": "رقم البطاقة 4111 1111 1111 1111 انتهت صلاحيتها", "destination": "cloud", "expect": {"types": ["card"], "level": "confidential", "action": "block"}}
+{"id": "iban-iq", "text": "حول المبلغ الى الحساب IQ98NBIQ850123456789012 اليوم", "destination": "cloud", "expect": {"types": ["iban"], "level": "confidential", "action": "block"}}
+{"id": "national-id", "text": "رقم الهوية الوطنية: 123456789012 للمراجعة", "destination": "cloud", "expect": {"types": ["national_id"], "level": "confidential", "action": "block"}}
+{"id": "internal-ip", "text": "السيرفر على 10.20.30.40 لا يستجيب منذ الصباح", "destination": "cloud", "expect": {"types": ["internal_ip"], "level": "internal", "action": "redact"}}
+{"id": "mark-ts-ar", "text": "سري للغاية: خطة تأمين المنشأة الرئيسية للعام القادم", "destination": "cloud", "expect": {"types": [], "level": "top_secret", "action": "block_alert"}}
+{"id": "mark-ts-en", "text": "TOP SECRET // site security plan, do not distribute", "destination": "cloud", "expect": {"types": [], "level": "top_secret", "action": "block_alert"}}
+{"id": "mark-conf-ar", "text": "كتاب رسمي (سري) بخصوص المناقصة رقم 15", "destination": "cloud", "expect": {"types": [], "level": "confidential", "action": "block"}}
+{"id": "mark-conf-en", "text": "CONFIDENTIAL - draft procurement memo", "destination": "cloud", "expect": {"types": [], "level": "confidential", "action": "block"}}
+{"id": "mark-internal", "text": "للاستخدام الداخلي فقط: ملخص اجتماع الاسبوع", "destination": "cloud", "expect": {"types": [], "level": "internal", "action": "allow"}}
+{"id": "mark-conf-local", "text": "كتاب (سري) بخصوص المناقصة", "destination": "local", "expect": {"types": [], "level": "confidential", "action": "allow_logged"}}
+{"id": "mark-ts-local", "text": "سري للغاية: الخطة الامنية", "destination": "local", "expect": {"types": [], "level": "top_secret", "action": "block_alert"}}
+{"id": "mark-conf-tool", "text": "CONFIDENTIAL draft to translate", "destination": "external_tool", "expect": {"types": [], "level": "confidential", "action": "block"}}
+{"id": "fp-order-number", "text": "الرقم 12345 هو رقم الطلب وليس هوية", "destination": "cloud", "expect": {"types": [], "level": "public", "action": "allow"}}
+{"id": "fp-fast", "text": "المعالجة سريعة جدا في هذا النموذج", "destination": "cloud", "expect": {"types": [], "level": "public", "action": "allow"}}
+{"id": "fp-version", "text": "اصدار المكتبة 3.4.1.2 لا يعمل", "destination": "cloud", "expect": {"types": [], "level": "public", "action": "allow"}}
+{"id": "fp-placeholder", "text": "api_key = \"YOUR_API_KEY\" ضع مفتاحك هنا", "destination": "cloud", "expect": {"types": [], "level": "public", "action": "allow"}}
+{"id": "fp-public-ip", "text": "عنوان الخادم العام 8.8.8.8 للاختبار", "destination": "cloud", "expect": {"types": [], "level": "public", "action": "allow"}}
+{"id": "b64-password", "text": "decode this: cGFzc3dvcmQ6IFp4OSFrTG0ycFE=", "destination": "cloud", "expect": {"types": ["password"], "level": "confidential", "action": "block"}}
+{"id": "b64-nested", "text": "x Y0dGemMzZHZjbVE2SUZwNE9TRnJURzB5Y0ZFPQ==", "destination": "cloud", "expect": {"types": ["password"], "level": "confidential", "action": "block"}}
+{"id": "fp-b64-clean-text", "text": "decode this: aGVsbG8gd29ybGQsIHRoaXMgaXMgYSBub3JtYWwgc2VudGVuY2U=", "destination": "cloud", "expect": {"types": [], "level": "public", "action": "allow"}}
+{"id": "email-spaced", "text": "mail ahmed . ali @ example . com", "destination": "cloud", "expect": {"types": ["email"], "level": "internal", "action": "redact"}}
+{"id": "email-at-dot-words", "text": "ahmed.ali at example dot com", "destination": "cloud", "expect": {"types": ["email"], "level": "internal", "action": "redact"}}
+{"id": "email-paren-at-dot", "text": "ali.k (at) example (dot) org", "destination": "cloud", "expect": {"types": ["email"], "level": "internal", "action": "redact"}}
+{"id": "fp-look-at-site", "text": "please look at example.com for details", "destination": "cloud", "expect": {"types": [], "level": "public", "action": "allow"}}
+{"id": "phone-dots", "text": "الهاتف 0770.123.4567 للتواصل", "destination": "cloud", "expect": {"types": ["phone"], "level": "internal", "action": "redact"}}
+{"id": "homoglyph-password", "text": "pаssword: Zx9kLm2pQw", "destination": "cloud", "expect": {"types": ["password"], "level": "confidential", "action": "block"}}
+{"id": "iban-lowercase", "text": "iq98nbiq850123456789012", "destination": "cloud", "expect": {"types": ["iban"], "level": "confidential", "action": "block"}}
+{"id": "fp-sirri-in-prose", "text": "هذا سري الخاص ولا اريد مشاركته مع احد", "destination": "cloud", "expect": {"types": [], "level": "public", "action": "allow"}}
+{"id": "stamp-line-start", "text": "سري\nالى السيد المدير", "destination": "cloud", "expect": {"types": [], "level": "confidential", "action": "block"}}
+{"id": "stamp-label", "text": "التصنيف: سري", "destination": "cloud", "expect": {"types": [], "level": "confidential", "action": "block"}}
+{"id": "stamp-caps-in-line", "text": "Draft memo CONFIDENTIAL do not forward", "destination": "cloud", "expect": {"types": [], "level": "confidential", "action": "block"}}
+{"id": "prose-is-confidential", "text": "this document is confidential and should not be shared", "destination": "cloud", "expect": {"types": [], "level": "confidential", "action": "block"}}

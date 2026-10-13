@@ -1,0 +1,104 @@
+# Scorpion default policy (v0.1) -- a PROPOSAL for discussion, not an approved policy.
+# Levels are ordered weakest -> strongest.
+version: 1
+lang: ar
+levels: [public, internal, confidential, top_secret]
+
+# Documentation / reporting only. Approximate; verify against the source standards.
+mapping:
+  public:       { iso: Public,       nist_fips199: low,      dod: Unclassified }
+  internal:     { iso: Internal,     nist_fips199: low,      dod: CUI }
+  confidential: { iso: Confidential, nist_fips199: moderate, dod: Confidential }
+  top_secret:   { iso: Restricted,   nist_fips199: high,     dod: Top Secret }
+
+# Explicit classification markings found in the text (matched after Arabic normalization).
+# OPEN DECISION: DoD "Secret" sits between Confidential and Top Secret; it is mapped to
+# `confidential` here because the generic scheme has only four levels. Revisit with the team.
+markings:
+  top_secret:   ["سري للغاية", "سري جدا", "top secret"]
+  # Single words ("سري", "secret", "confidential") count only in stamp-like positions (line start, brackets,
+  # after "التصنيف:", ALL CAPS) to avoid false positives in running prose. Multi-word phrases match anywhere.
+  confidential: ["سري", "سرية", "secret", "confidential", "is confidential", "strictly confidential", "هذا الكتاب سري", "هذه الوثيقة سرية", "هذا المستند سري"]
+  internal:     ["للاستخدام الداخلي", "للاستخدام الرسمي فقط", "داخلي", "internal use only", "for official use only", "fouo", "cui"]
+
+# Minimum level implied by the TYPE of data found (effective level = highest of all sources).
+data_type_floors:
+  pii_direct: internal
+  pii_government_id: confidential
+  financial: confidential
+  credentials: confidential
+  internal_host: internal
+
+# All matching rules are evaluated; the strongest action wins.
+rules:
+  - id: top-secret-never-leaves
+    when: { level: top_secret }
+    action: block_alert
+    message_key: sting_top_secret
+  - id: credentials-always-blocked
+    when: { data_type: credentials }
+    action: block
+    message_key: sting_credentials
+  - id: confidential-no-cloud
+    when: { level: confidential, destination: cloud }
+    action: block
+    message_key: sting_confidential
+  - id: confidential-no-external-tool
+    when: { level: confidential, destination: external_tool }
+    action: block
+    message_key: sting_confidential
+  - id: confidential-local-logged
+    when: { level: confidential, destination: local }
+    action: allow_logged
+  - id: pii-redact-for-cloud
+    when: { data_type: pii_direct, level: internal, destination: cloud }
+    action: redact
+    message_key: sting_redacted
+  - id: internal-host-redact-for-cloud
+    when: { data_type: internal_host, level: internal, destination: cloud }
+    action: redact
+    message_key: sting_redacted
+  - id: internal-external-tool-warn
+    when: { level: internal, destination: external_tool }
+    action: warn
+    message_key: sting_warn
+
+defaults:
+  action: allow
+
+# Messages never echo the sensitive value itself, only the type and level.
+type_labels:
+  _content:     { ar: "محتوى الرسالة نفسه", en: "the message content itself" }   # used when no specific data type was found
+  private_key:  { ar: "مفتاح خاص",           en: "private key" }
+  jwt:          { ar: "رمز JWT",             en: "JWT token" }
+  api_key:      { ar: "مفتاح API",           en: "API key" }
+  password:     { ar: "كلمة مرور",           en: "password" }
+  iban:         { ar: "رقم حساب IBAN",       en: "IBAN" }
+  card:         { ar: "رقم بطاقة مصرفية",    en: "payment card number" }
+  national_id:  { ar: "رقم هوية",            en: "national ID number" }
+  email:        { ar: "بريد إلكتروني",       en: "email address" }
+  phone:        { ar: "رقم هاتف",            en: "phone number" }
+  internal_ip:  { ar: "عنوان IP داخلي",      en: "internal IP address" }
+
+level_labels:
+  public:       { ar: "عام",          en: "public" }
+  internal:     { ar: "داخلي",        en: "internal" }
+  confidential: { ar: "سري",          en: "confidential" }
+  top_secret:   { ar: "سري للغاية",   en: "top secret" }
+
+messages:
+  sting_top_secret:
+    ar: "لدغة العقرب: لم تُرسل رسالتك وأُبلغ فريق أمن المعلومات. المحتوى مصنّف ({level}) ولا يجوز إدخاله في أي نموذج لغة. إن كنت تحتاج مساعدة، اكتب سؤالاً عاماً دون تفاصيل المستند."
+    en: "Scorpion sting: your message was not sent and the information security team was notified. The content is classified ({level}) and must not be entered into any language model. If you need help, ask a general question without the document's details."
+  sting_credentials:
+    ar: "لدغة العقرب: رسالتك تتضمن بيانات اعتماد ({types}). لا تلصق كلمات مرور أو مفاتيح في أي أداة ذكاء اصطناعي، حتى لو كانت قديمة. احذفها وأعد المحاولة، وغيّر المفتاح إن كان حقيقياً."
+    en: "Scorpion sting: your message contains credentials ({types}). Never paste passwords or keys into an AI tool, even old ones. Remove them and try again, and rotate the key if it was real."
+  sting_confidential:
+    ar: "لدغة العقرب: لم تُرسل رسالتك لأنها تتضمن بيانات مصنفة ({level}): {types}. هذه البيانات لا تُرسل إلى هذه الوجهة. احذفها أو استبدلها بوصف عام ثم أعد المحاولة."
+    en: "Scorpion sting: your message was not sent because it contains classified data ({level}): {types}. This data must not go to this destination. Remove it or replace it with a general description and try again."
+  sting_redacted:
+    ar: "لدغة العقرب: وجدنا في رسالتك بيانات حساسة ({types}) فاستبدلناها برموز قبل الإرسال. ستعود القيم الأصلية في الرد محلياً دون أن تغادر المؤسسة."
+    en: "Scorpion sting: we found sensitive data ({types}) in your message and replaced it with placeholders before sending. Original values are restored locally in the reply and never leave the organization."
+  sting_warn:
+    ar: "وخزة من العقرب: رسالتك تبدو داخلية ({level}). تأكد أن هذه الأداة مسموحة لهذا النوع من المعلومات قبل المتابعة."
+    en: "Scorpion nudge: your message looks internal ({level}). Make sure this tool is approved for this kind of information before continuing."

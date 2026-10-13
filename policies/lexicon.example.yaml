@@ -1,0 +1,15 @@
+# Protected terms per level -- supplied and owned by the institution, NOT by the developers.
+# Put field/well/facility names, project code names, internal system names, and similar here.
+# Matching is on Arabic-normalized text with word boundaries. Matches are never logged by term.
+# The entries below are FICTIONAL placeholders.
+terms:
+  internal:
+    - "نظام الارشفة الداخلي"
+    - "internal archive system"
+  confidential:
+    - "مشروع النهر"
+    - "project nahr"
+    - "المنشأة B-7"
+  top_secret:
+    - "عملية الواحة"
+    - "operation wahat"

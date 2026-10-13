@@ -1,0 +1,115 @@
+{
+  "lofo": {
+    "public": {
+      "precision": 0.7549549549549549,
+      "recall": 0.6546875,
+      "f1": 0.7012552301255229
+    },
+    "internal": {
+      "precision": 0.621900826446281,
+      "recall": 0.940625,
+      "f1": 0.7487562189054725
+    },
+    "confidential": {
+      "precision": 0.5293296089385475,
+      "recall": 0.5921875,
+      "f1": 0.5589970501474927
+    },
+    "top_secret": {
+      "precision": 0.6666666666666666,
+      "recall": 0.334375,
+      "f1": 0.445369406867846
+    },
+    "macro_f1": 0.6135944765115835,
+    "accuracy": 0.63046875
+  },
+  "confusion": [
+    [
+      419,
+      97,
+      79,
+      45
+    ],
+    [
+      0,
+      602,
+      38,
+      0
+    ],
+    [
+      0,
+      199,
+      379,
+      62
+    ],
+    [
+      136,
+      70,
+      220,
+      214
+    ]
+  ],
+  "threshold_sweep": [
+    {
+      "tau": 0.2,
+      "recall_ge_confidential": 0.94765625,
+      "precision": 0.6574525745257452,
+      "public_flagged_rate": 0.5953125
+    },
+    {
+      "tau": 0.3,
+      "recall_ge_confidential": 0.8515625,
+      "precision": 0.7005141388174807,
+      "public_flagged_rate": 0.41875
+    },
+    {
+      "tau": 0.4,
+      "recall_ge_confidential": 0.75625,
+      "precision": 0.7527216174183515,
+      "public_flagged_rate": 0.2640625
+    },
+    {
+      "tau": 0.5,
+      "recall_ge_confidential": 0.68359375,
+      "precision": 0.8437801350048216,
+      "public_flagged_rate": 0.19375
+    },
+    {
+      "tau": 0.6,
+      "recall_ge_confidential": 0.61875,
+      "precision": 0.9317647058823529,
+      "public_flagged_rate": 0.0890625
+    },
+    {
+      "tau": 0.7,
+      "recall_ge_confidential": 0.46484375,
+      "precision": 0.9355345911949685,
+      "public_flagged_rate": 0.0640625
+    }
+  ],
+  "random_split_inflated": {
+    "public": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "internal": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "confidential": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "top_secret": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "macro_f1": 1.0,
+    "accuracy": 1.0
+  },
+  "C": 32.0
+}

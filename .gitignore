@@ -1,0 +1,12 @@
+cache/
+data/real_labeled.jsonl
+models/sensitivity_emb_stub.*
+__pycache__/
+.ipynb_checkpoints/
+# real institutional documents (chunks): never commit
+data/unlabeled.jsonl
+data/unlabeled.jsonl.manifest.json
+data/*.real.jsonl
+data/unlabeled_balanced.jsonl
+data/doc_labels.csv
+data/real_labeled.jsonl

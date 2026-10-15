@@ -14,12 +14,19 @@ mapping:
 # Explicit classification markings found in the text (matched after Arabic normalization).
 # OPEN DECISION: DoD "Secret" sits between Confidential and Top Secret; it is mapped to
 # `confidential` here because the generic scheme has only four levels. Revisit with the team.
+# Single words ("سري", "secret", "confidential") and multi-word phrases ("سري للغاية", "top secret") count
+# only in stamp-like positions, to avoid false positives in running prose. For a single word: line start,
+# brackets, after "التصنيف:", ALL CAPS. For a multi-word phrase: alone on its own line, at the start of the
+# first line, or after a label such as "التصنيف:" / "Classification:".
 markings:
   top_secret:   ["سري للغاية", "سري جدا", "top secret"]
-  # Single words ("سري", "secret", "confidential") count only in stamp-like positions (line start, brackets,
-  # after "التصنيف:", ALL CAPS) to avoid false positives in running prose. Multi-word phrases match anywhere.
-  confidential: ["سري", "سرية", "secret", "confidential", "is confidential", "strictly confidential", "هذا الكتاب سري", "هذه الوثيقة سرية", "هذا المستند سري"]
+  confidential: ["سري", "سرية", "secret", "confidential"]
   internal:     ["للاستخدام الداخلي", "للاستخدام الرسمي فقط", "داخلي", "internal use only", "for official use only", "fouo", "cui"]
+
+# Self-declaring sentences state the status of the text itself ("this document is confidential"), so they
+# match anywhere, not only in stamp-like positions. Multi-word entries only.
+markings_anywhere:
+  confidential: ["is confidential", "strictly confidential", "هذا الكتاب سري", "هذه الوثيقة سرية", "هذا المستند سري"]
 
 # Minimum level implied by the TYPE of data found (effective level = highest of all sources).
 data_type_floors:
@@ -88,8 +95,8 @@ level_labels:
 
 messages:
   sting_top_secret:
-    ar: "لدغة العقرب: لم تُرسل رسالتك وأُبلغ فريق أمن المعلومات. المحتوى مصنّف ({level}) ولا يجوز إدخاله في أي نموذج لغة. إن كنت تحتاج مساعدة، اكتب سؤالاً عاماً دون تفاصيل المستند."
-    en: "Scorpion sting: your message was not sent and the information security team was notified. The content is classified ({level}) and must not be entered into any language model. If you need help, ask a general question without the document's details."
+    ar: "لدغة العقرب: لم تُرسل رسالتك وسُجّلت الحادثة لمراجعة فريق أمن المعلومات. المحتوى مصنّف ({level}) ولا يجوز إدخاله في أي نموذج لغة. إن كنت تحتاج مساعدة، اكتب سؤالاً عاماً دون تفاصيل المستند."
+    en: "Scorpion sting: your message was not sent and this event has been recorded for review by the information security team. The content is classified ({level}) and must not be entered into any language model. If you need help, ask a general question without the document's details."
   sting_credentials:
     ar: "لدغة العقرب: رسالتك تتضمن بيانات اعتماد ({types}). لا تلصق كلمات مرور أو مفاتيح في أي أداة ذكاء اصطناعي، حتى لو كانت قديمة. احذفها وأعد المحاولة، وغيّر المفتاح إن كان حقيقياً."
     en: "Scorpion sting: your message contains credentials ({types}). Never paste passwords or keys into an AI tool, even old ones. Remove them and try again, and rotate the key if it was real."

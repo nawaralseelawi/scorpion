@@ -128,7 +128,10 @@ _RE_EMAIL_OBF = re.compile(
     rf"(?P<local>[A-Za-z0-9][A-Za-z0-9_%+\-]*(?:\s*\.\s*[A-Za-z0-9_%+\-]+)*){_AT}"
     rf"(?P<domain>[A-Za-z0-9\-]+(?:{_DOT}[A-Za-z0-9\-]+)*?{_DOT}[A-Za-z]{{2,6}})(?![A-Za-z0-9])"
 )
-_RE_PHONE = re.compile(r"(?<!\d)(?:\+?964|00964|0)[\s\-.]?7[3-9]\d[\s\-.]?\d{3}[\s\-.]?\d{4}(?!\d)")
+# Iraqi mobile: optional prefix (+964 / 964 / 00964 / 0), then 7[3-9] and eight more digits, with an optional
+# separator before any of them (so "0770 123 4567" and "077 012 34567" both match). The digit guards keep
+# a longer or shorter digit run (an order number, an eleven-digit string) from matching.
+_RE_PHONE = re.compile(r"(?<!\d)(?:(?:\+?964|00964|0)[\s\-.]?)?7[3-9](?:[\s\-.]?\d){8}(?!\d)")
 _RE_IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b", re.IGNORECASE)
 _RE_CARD = re.compile(r"(?<!\d)(?:\d[ \-]?){12,18}\d(?!\d)")
 _RE_NATIONAL_ID = re.compile(

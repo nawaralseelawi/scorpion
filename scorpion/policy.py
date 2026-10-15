@@ -14,7 +14,7 @@ from .normalize import normalize_pattern
 ACTION_SEVERITY = ["allow", "allow_logged", "warn", "redact", "reroute_local", "block", "block_alert"]
 BLOCKING = {"block", "block_alert"}
 
-_WHEN_KEYS = {"level", "destination", "data_type", "type", "user_role"}
+_WHEN_KEYS = {"level", "min_level", "destination", "data_type", "type", "user_role"}
 DESTINATIONS = {"cloud", "local", "external_tool"}
 
 
@@ -34,6 +34,9 @@ class Rule:
 class Marking:
     regex: re.Pattern
     strict: bool  # single-word markings must appear in a stamp-like context (see engine)
+    # Multi-word markings count only in stamp-like positions (standalone line, start of the first
+    # line, after a label) unless listed under `markings_anywhere`, which matches in running text.
+    anywhere: bool = False
 
 
 @dataclass
@@ -54,11 +57,14 @@ class Policy:
         return self.levels.index(level)
 
 
-def _compile_marking(phrase: str) -> Marking:
+def _compile_marking(phrase: str, anywhere: bool = False) -> Marking:
     norm = normalize_pattern(phrase.strip())
     escaped = re.escape(norm).replace(r"\ ", r"\s+")
     regex = re.compile(rf"(?<!\w){escaped}(?!\w)", re.IGNORECASE)
-    return Marking(regex=regex, strict=len(norm.split()) == 1)
+    single = len(norm.split()) == 1
+    if anywhere and single:
+        raise PolicyError(f"markings_anywhere: {phrase!r} is a single word; use `markings` for single words")
+    return Marking(regex=regex, strict=single, anywhere=anywhere)
 
 
 def parse_policy(data: dict) -> Policy:
@@ -71,6 +77,12 @@ def parse_policy(data: dict) -> Policy:
         if lvl not in levels:
             raise PolicyError(f"markings: unknown level {lvl!r}")
         markings[lvl] = [_compile_marking(p) for p in phrases]
+    # Self-declaring sentences ("this document is confidential") assert the status of the text
+    # itself, so they match anywhere instead of only in stamp-like positions.
+    for lvl, phrases in (data.get("markings_anywhere") or {}).items():
+        if lvl not in levels:
+            raise PolicyError(f"markings_anywhere: unknown level {lvl!r}")
+        markings.setdefault(lvl, []).extend(_compile_marking(p, anywhere=True) for p in phrases)
 
     floors = data.get("data_type_floors") or {}
     known_groups = set(TYPE_GROUP.values())
@@ -91,6 +103,10 @@ def parse_policy(data: dict) -> Policy:
             raise PolicyError(f"rule {i}: unknown `when` keys {sorted(bad)}")
         if "level" in when and when["level"] not in levels:
             raise PolicyError(f"rule {i}: unknown level {when['level']!r}")
+        if "min_level" in when and when["min_level"] not in levels:
+            raise PolicyError(f"rule {i}: unknown min_level {when['min_level']!r}")
+        if "level" in when and "min_level" in when:
+            raise PolicyError(f"rule {i}: `level` and `min_level` are contradictory; use only one of them")
         if "destination" in when and when["destination"] not in DESTINATIONS:
             raise PolicyError(f"rule {i}: unknown destination {when['destination']!r}")
         key = r.get("message_key")

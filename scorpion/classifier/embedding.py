@@ -15,6 +15,7 @@ trained on natural text and handles Arabic variants itself.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Optional, Protocol
 
@@ -23,6 +24,11 @@ import numpy as np
 from . import ClassifierResult
 from .features import featurize, tokens
 from .linear import MIN_TOKENS, ordinal_decide
+
+
+def safe_name(name: str) -> str:
+    """Make a model name or LOCAL PATH usable inside a file name (Windows paths contain ':' and backslashes)."""
+    return re.sub(r"[^A-Za-z0-9._-]+", "_", name).strip("_")[-80:]
 
 
 class Embedder(Protocol):

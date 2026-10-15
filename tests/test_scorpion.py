@@ -180,3 +180,157 @@ def test_lowercase_iban():
 ])
 def test_marking_context(text, expected):
     assert E.inspect(text).action == expected
+
+
+# ---- six fixes: marking phrases, min_level, message text, HMAC log hash, restore, phone ----
+import logging
+from pathlib import Path
+
+import scorpion.engine as engine_mod
+
+
+# 3.1 multi-word classification phrases only count in stamp-like positions
+@pytest.mark.parametrize("text,dest,action,expected_dest", [
+    ("What does the phrase top secret mean in a government context?", "cloud", "allow", "cloud"),
+    ("هذا الموضوع سري للغاية لا تخبر أحد: نزلنا الشهر الجاي سفرة", "cloud", "allow", "cloud"),
+    ("سري للغاية\nجدول الحراسة", "local", "block_alert", "local"),
+    ("التصنيف: سري للغاية\nمواقع الحراسة", "cloud", "block_alert", "cloud"),
+])
+def test_multiword_phrase_needs_stamp_position(text, dest, action, expected_dest):
+    d = E.inspect(text, destination=dest)
+    assert d.action == action and d.destination == expected_dest
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("Classification: top secret", "block_alert"),             # English label
+    ("درجة السرية: سري للغاية", "block_alert"),                # Arabic label
+    ("نص عادي\n[TOP SECRET]\nتفاصيل", "block_alert"),          # standalone line, decorated
+    ("see the top secret file for details", "allow"),          # mid-sentence
+    ("the report is strictly confidential", "block"),          # self-declaring sentence still matches
+])
+def test_multiword_phrase_positions(text, expected):
+    assert E.inspect(text).action == expected
+
+
+def test_markings_anywhere_rejects_single_word():
+    with pytest.raises(PolicyError):
+        parse_policy({"levels": ["a", "b"], "markings_anywhere": {"b": ["secret"]}})
+
+
+# 3.2 min_level compares by level order
+def _min_level_engine(level):
+    pol = parse_policy({
+        "levels": ["public", "internal", "confidential", "top_secret"],
+        "rules": [{"id": "r", "when": {"min_level": "confidential"}, "action": "block"}],
+    })
+    return Scorpion(pol, classifier=lambda t: level)
+
+
+@pytest.mark.parametrize("level,action", [
+    ("internal", "allow"), ("confidential", "block"), ("top_secret", "block"),
+])
+def test_min_level_matches_by_order(level, action):
+    d = _min_level_engine(level).inspect("x")
+    assert d.action == action
+
+
+def test_min_level_rejects_bad_rules():
+    levels = ["public", "internal", "confidential"]
+    both = {"levels": levels, "rules": [{"when": {"level": "internal", "min_level": "internal"}, "action": "warn"}]}
+    with pytest.raises(PolicyError, match="contradictory"):
+        parse_policy(both)
+    unknown = {"levels": levels, "rules": [{"when": {"min_level": "zzz"}, "action": "warn"}]}
+    with pytest.raises(PolicyError, match="min_level"):
+        parse_policy(unknown)
+
+
+# 3.3 the top-secret message must not claim anyone was notified
+def test_top_secret_message_says_recorded_for_review():
+    d = E.inspect("سري للغاية\nخطة", lang="ar")
+    assert d.action == "block_alert" and "لمراجعة فريق أمن المعلومات" in d.message
+    assert "review" in E.inspect("TOP SECRET plan", lang="en").message
+
+
+def test_policies_never_claim_notification():
+    root = Path(__file__).resolve().parent.parent / "policies"
+    for path in root.glob("*.yaml"):
+        content = path.read_text(encoding="utf-8")
+        for banned in ("أُبلغ", "تم إبلاغ", "notified"):
+            assert banned not in content, f"{path.name} contains {banned!r}"
+
+
+# 3.4 keyed hash of the text in the log
+def test_log_hmac_depends_on_key_and_hides_key_and_text(monkeypatch):
+    text = "نص قصير للاختبار"
+    monkeypatch.setenv("SCORPION_LOG_HMAC_KEY", "key-one-secret-value")
+    d1 = Scorpion().inspect(text)
+    monkeypatch.setenv("SCORPION_LOG_HMAC_KEY", "key-two-secret-value")
+    d2 = Scorpion().inspect(text)
+    assert d1.text_hmac != d2.text_hmac
+    log = d1.to_log()
+    assert "text_hmac_16" in log and len(log["text_hmac_16"]) == 16
+    assert "text_sha256_16" not in log
+    dumped = str(log) + repr(d1) + str(vars(d1))
+    assert "key-one-secret-value" not in dumped and text not in dumped
+
+
+def test_log_hmac_is_stable_under_one_key(monkeypatch):
+    monkeypatch.setenv("SCORPION_LOG_HMAC_KEY", "stable-key")
+    assert Scorpion().inspect("abc").text_hmac == Scorpion().inspect("abc").text_hmac
+
+
+def test_missing_key_warns_once_and_uses_one_key_per_process(monkeypatch, caplog):
+    monkeypatch.delenv("SCORPION_LOG_HMAC_KEY", raising=False)
+    monkeypatch.setattr(engine_mod, "_process_key", None)
+    with caplog.at_level(logging.WARNING, logger="scorpion.engine"):
+        a, b = Scorpion(), Scorpion()
+    warnings = [r for r in caplog.records if "not be comparable across runs" in r.getMessage()]
+    assert len(warnings) == 1
+    assert a.inspect("abc").text_hmac == b.inspect("abc").text_hmac
+
+
+# 3.5 restore() tolerates placeholder rewrites
+@pytest.mark.parametrize("reply", [
+    "اكتب الى [ EMAIL_1 ] الان",
+    "اكتب الى [email_1] الان",
+    "اكتب الى EMAIL_1 الان",
+    "اكتب الى [EMAIL_1] الان",
+])
+def test_restore_tolerates_rewritten_placeholders(reply):
+    out = Scorpion.restore_checked(reply, {"[EMAIL_1]": "ali@example.com"})
+    assert out.text == "اكتب الى ali@example.com الان" and out.unresolved == []
+    assert Scorpion.restore(reply, {"[EMAIL_1]": "ali@example.com"}) == out.text
+
+
+def test_restore_reports_unknown_placeholders_and_keeps_them():
+    out = Scorpion.restore_checked("a [EMAIL_1] b [PHONE_2] c EMAIL_9", {"[EMAIL_1]": "x@y.com"})
+    assert out.text == "a x@y.com b [PHONE_2] c EMAIL_9"
+    assert out.unresolved == ["[PHONE_2]", "[EMAIL_9]"]
+
+
+def test_restore_leaves_spacing_brackets_and_ordinary_identifiers_alone():
+    m = {"[EMAIL_1]": "x@y.com"}
+    assert Scorpion.restore("send to EMAIL_1 now", m) == "send to x@y.com now"
+    assert Scorpion.restore("[see EMAIL_1]", m) == "[see x@y.com]"
+    out = Scorpion.restore_checked("use file_1 and EMAIL_1", m)
+    assert out.text == "use file_1 and x@y.com" and out.unresolved == []
+
+
+def test_restore_does_not_rescan_restored_values():
+    out = Scorpion.restore_checked("[EMAIL_1]", {"[EMAIL_1]": "weird[PHONE_7]@y.com"})
+    assert out.text == "weird[PHONE_7]@y.com" and out.unresolved == []
+
+
+# 3.6 phone without the leading zero
+@pytest.mark.parametrize("text,is_phone", [
+    ("7701234567", True),
+    ("077 012 34567", True),
+    ("07701234567", True),
+    ("+964 770 123 4567", True),
+    ("1234567890", False),
+    ("رقم الطلب 2026123456", False),
+    ("77012345678", False),
+])
+def test_phone_prefix_is_optional(text, is_phone):
+    types = {f.type for f in E.inspect(text).findings}
+    assert ("phone" in types) == is_phone

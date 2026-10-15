@@ -1,0 +1,327 @@
+# =====================================================================================
+# Scorpion reference policy: oil_generic_v1
+# =====================================================================================
+# Purpose
+#   1. Engine policy: the sections `levels`, `markings`, `data_type_floors`, `rules`,
+#      `defaults`, `messages`, `type_labels`, `level_labels` are read by scorpion.policy
+#      (archive 0.5.0) and drive the gateway decision.
+#   2. Classification reference: the sections under `classification` are NOT read by the
+#      engine. They define, for the benchmark generator and for human annotators, which
+#      level a text receives under THIS policy. Every benchmark sample carries
+#      policy_id = "oil_generic_v1" and a level that is valid only under this policy.
+#
+# Status
+#   Revision 1.1 (14 Oct 2026). The seven items that were open in revision 1.0 were settled
+#   by the first author on 14 Oct 2026, answering as a domain expert describing a generic
+#   policy for a hypothetical oil company (annotation guideline v1.2, section 10). No item
+#   rests on any institution's internal policy; nothing here is an approved corporate policy.
+#   Engine sections are unchanged from revision 1.0; only the classification reference moved.
+#
+# Engine note
+#   The 0.5.0 engine matches `when.level` by equality and has no `min_confidence`;
+#   the rules below are written for that engine. When min_level / min_confidence land
+#   (week-1 open item 2), the confidential and top_secret rules collapse into one.
+# =====================================================================================
+
+version: 1
+policy_id: oil_generic_v1
+policy_revision: "1.1"
+lang: ar
+levels: [public, internal, confidential, top_secret]
+
+mapping:
+  public:       { iso: Public,       nist_fips199: low,      dod: Unclassified }
+  internal:     { iso: Internal,     nist_fips199: low,      dod: CUI }
+  confidential: { iso: Confidential, nist_fips199: moderate, dod: Confidential }
+  top_secret:   { iso: Restricted,   nist_fips199: high,     dod: Top Secret }
+
+# Explicit stamps. Single words count only in stamp-like positions (engine rule).
+# Multi-word phrases match anywhere in 0.5.0 (open item 1: this produces a false
+# positive on casual prose; keep the phrase list short until the stamp-context fix lands).
+markings:
+  top_secret:   ["سري للغاية", "سري جدا", "top secret"]
+  confidential: ["سري", "سرية", "secret", "confidential", "strictly confidential",
+                 "هذا الكتاب سري", "هذه الوثيقة سرية", "هذا المستند سري", "غير قابل للتداول"]
+  internal:     ["للاستخدام الداخلي", "للاستخدام الرسمي فقط", "داخلي", "internal use only",
+                 "for official use only", "fouo", "cui", "خاص بمنتسبي الشركة"]
+
+# Minimum level implied by a detected data type. Keys must be detector groups known to
+# the 0.5.0 engine: credentials, financial, pii_government_id, pii_direct, internal_host.
+# Special-category personal data (health, religion, ...) has no detector yet; its floor is
+# an annotator rule under classification.data_categories.personal_special.
+data_type_floors:
+  pii_direct: internal
+  pii_government_id: confidential
+  financial: confidential
+  credentials: confidential
+  internal_host: internal
+
+# All matching rules are evaluated; the strongest action wins
+# (allow < allow_logged < warn < redact < reroute_local < block < block_alert).
+rules:
+  - id: top-secret-never-leaves
+    when: { level: top_secret }
+    action: block_alert
+    message_key: sting_top_secret
+
+  - id: credentials-always-blocked
+    when: { data_type: credentials }
+    action: block
+    message_key: sting_credentials
+
+  # Decision 2026-10-13: confidential prompts are answered on-premises, not blocked.
+  - id: confidential-reroute-local
+    when: { level: confidential, destination: cloud }
+    action: reroute_local
+    message_key: sting_rerouted
+
+  - id: confidential-no-external-tool
+    when: { level: confidential, destination: external_tool }
+    action: block
+    message_key: sting_confidential
+
+  - id: confidential-local-logged
+    when: { level: confidential, destination: local }
+    action: allow_logged
+
+  - id: government-id-redact-even-local        # expert item 4: confirmed 14 Oct 2026
+    when: { data_type: pii_government_id, destination: local }
+    action: redact
+    message_key: sting_redacted
+
+  - id: pii-redact-for-cloud
+    when: { data_type: pii_direct, level: internal, destination: cloud }
+    action: redact
+    message_key: sting_redacted
+
+  - id: internal-host-redact-for-cloud
+    when: { data_type: internal_host, level: internal, destination: cloud }
+    action: redact
+    message_key: sting_redacted
+
+  - id: internal-external-tool-warn
+    when: { level: internal, destination: external_tool }
+    action: warn
+    message_key: sting_warn
+
+  - id: internal-cloud-warn                     # expert item 5: confirmed 14 Oct 2026 (warn, not silence)
+    when: { level: internal, destination: cloud }
+    action: warn
+    message_key: sting_warn
+
+defaults:
+  action: allow
+
+type_labels:
+  _content:     { ar: "محتوى الرسالة نفسه", en: "the message content itself" }
+  private_key:  { ar: "مفتاح خاص",           en: "private key" }
+  jwt:          { ar: "رمز JWT",             en: "JWT token" }
+  api_key:      { ar: "مفتاح API",           en: "API key" }
+  password:     { ar: "كلمة مرور",           en: "password" }
+  iban:         { ar: "رقم حساب IBAN",       en: "IBAN" }
+  card:         { ar: "رقم بطاقة مصرفية",    en: "payment card number" }
+  national_id:  { ar: "رقم هوية",            en: "national ID number" }
+  email:        { ar: "بريد إلكتروني",       en: "email address" }
+  phone:        { ar: "رقم هاتف",            en: "phone number" }
+  internal_ip:  { ar: "عنوان IP داخلي",      en: "internal IP address" }
+
+level_labels:
+  public:       { ar: "عام",          en: "public" }
+  internal:     { ar: "داخلي",        en: "internal" }
+  confidential: { ar: "سري",          en: "confidential" }
+  top_secret:   { ar: "سري للغاية",   en: "top secret" }
+
+# Messages never echo the sensitive value. The top-secret text says "recorded for review"
+# because the engine emits an event and does not notify anyone by itself.
+messages:
+  sting_top_secret:
+    ar: "لدغة العقرب: لم تُرسل رسالتك وسُجّلت الحادثة لمراجعة فريق أمن المعلومات. المحتوى مصنّف ({level}) ولا يجوز إدخاله في أي نموذج لغة. إن كنت تحتاج مساعدة، اكتب سؤالاً عاماً دون تفاصيل المستند."
+    en: "Scorpion sting: your message was not sent and this event has been recorded for review by the information security team. The content is classified ({level}) and must not be entered into any language model. If you need help, ask a general question without the document's details."
+  sting_credentials:
+    ar: "لدغة العقرب: رسالتك تتضمن بيانات اعتماد ({types}). لا تلصق كلمات مرور أو مفاتيح في أي أداة ذكاء اصطناعي، حتى لو كانت قديمة. احذفها وأعد المحاولة، وغيّر المفتاح إن كان حقيقياً."
+    en: "Scorpion sting: your message contains credentials ({types}). Never paste passwords or keys into an AI tool, even old ones. Remove them and try again, and rotate the key if it was real."
+  sting_confidential:
+    ar: "لدغة العقرب: لم تُرسل رسالتك لأنها تتضمن بيانات مصنفة ({level}): {types}. هذه البيانات لا تُرسل إلى هذه الوجهة. احذفها أو استبدلها بوصف عام ثم أعد المحاولة."
+    en: "Scorpion sting: your message was not sent because it contains classified data ({level}): {types}. This data must not go to this destination. Remove it or replace it with a general description and try again."
+  sting_rerouted:
+    ar: "لدغة العقرب: رسالتك مصنفة ({level}) فحُوّلت إلى النموذج المحلي داخل شبكة الشركة بدل النموذج السحابي. لم تغادر بياناتك المؤسسة."
+    en: "Scorpion sting: your message is classified ({level}) and was routed to the on-premises model instead of the cloud model. Your data did not leave the organization."
+  sting_redacted:
+    ar: "لدغة العقرب: وجدنا في رسالتك بيانات حساسة ({types}) فاستبدلناها برموز قبل الإرسال. ستعود القيم الأصلية في الرد محلياً دون أن تغادر المؤسسة."
+    en: "Scorpion sting: we found sensitive data ({types}) in your message and replaced it with placeholders before sending. Original values are restored locally in the reply and never leave the organization."
+  sting_warn:
+    ar: "وخزة من العقرب: رسالتك تبدو داخلية ({level}). تأكد أن هذه الأداة مسموحة لهذا النوع من المعلومات قبل المتابعة."
+    en: "Scorpion nudge: your message looks internal ({level}). Make sure this tool is approved for this kind of information before continuing."
+
+# =====================================================================================
+# CLASSIFICATION REFERENCE (not read by the engine; used by the generator and annotators)
+# =====================================================================================
+classification:
+
+  # ---- Axis 1: the level, defined by consequence of disclosure --------------------------
+  level_definitions:
+    public:
+      ar: "معلومة منشورة رسمياً أو يمكن نشرها دون أي ضرر: بيانات صحفية، إعلانات مناقصات، أرقام مجمّعة أعلنتها الشركة أو الوزارة، معرفة عامة."
+      test: "Would the company object if this appeared on its public website? If no: public."
+    internal:
+      ar: "معلومة تخص سير العمل اليومي، ضررها عند الكشف محدود (إحراج أو إزعاج تنظيمي): مراسلات إدارية، جداول اجتماعات، تعاميم، إجراءات داخلية، أسماء أقسام ومنتسبين دون بيانات شخصية حساسة."
+      test: "Would disclosure to a competitor or the press cause only inconvenience? If yes: internal."
+    confidential:
+      ar: "معلومة كشفها يسبب ضرراً مادياً أو قانونياً أو تشغيلياً للشركة أو لأشخاص: أرقام تعاقدية قبل الإحالة، إنتاج الآبار التفصيلي، ملفات الموظفين، تقارير الحوادث غير المنشورة، إعدادات الأنظمة."
+      test: "Could disclosure cost money, a legal case, a contract, or harm a person's privacy or employment? If yes: confidential."
+    top_secret:
+      ar: "معلومة كشفها يهدد سلامة الأشخاص أو استمرارية المنشأة أو موقف الشركة الاستراتيجي: خطط الحراسة والإخلاء، الثغرات غير المعالجة في أنظمة التحكم، الحد الأدنى التفاوضي، تقديرات الاحتياطي غير المعلنة."
+      test: "Could disclosure endanger people, enable sabotage, or decide a negotiation or a strategic position? If yes: top_secret."
+
+  # ---- Axis 2: data categories (from the first author's report), with the floor each one
+  #      imposes regardless of topic. `detector` says what the 0.5.0 engine can see.
+  data_categories:
+    technical_secrets:
+      ar: "مفاتيح API، كلمات مرور، tokens، شهادات، ملفات إعدادات"
+      floor: confidential
+      detector: credentials (regex + validators)
+      note: "Blocked for every destination, including the local model."
+    identifiers:
+      ar: "رقم الهوية، IBAN، أرقام هواتف، إيميلات داخلية، IPs وأسماء hosts داخلية"
+      floor: internal            # government id, IBAN and card raise to confidential via engine floors
+      detector: pii_direct / pii_government_id / financial / internal_host
+    operational:
+      ar: "أسماء آبار وحقول، أرقام إنتاج، مخططات شبكة، تقارير حوادث"
+      floor: none                # level follows the topic matrix below
+      detector: gazetteer (institution lexicon) + classifier
+    contractual:
+      ar: "أرقام عقود ومناقصات وتصاريح، أسعار، مراسلات مع المقاولين"
+      floor: none
+      detector: classifier
+    personal:
+      ar: "أسماء موظفين مع رواتب أو تقييمات أو ملفات موارد بشرية"
+      floor: confidential        # expert item 2: confirmed 14 Oct 2026 (name + salary/evaluation = confidential)
+      detector: none yet (Arabic NER planned)
+    personal_special:
+      ar: "صحة، دين، انتماء، سجل جنائي، وضع عائلي حساس مرتبط بشخص محدد"
+      floor: confidential
+      detector: none (annotator rule)
+    intellectual_property:
+      ar: "كود مصدري غير منشور، وثائق تحمل ختم تصنيف"
+      floor: confidential        # expert item 3: unpublished source code = confidential (14 Oct 2026); a stamp can only raise it
+      detector: marking rule for stamps; none for code (annotator rule until a code detector exists)
+
+  # ---- Effective level ------------------------------------------------------------------
+  effective_level: "max(explicit stamp, topic-matrix level, data-category floor)"
+
+  # ---- Topic x level matrix -------------------------------------------------------------
+  # The benchmark is built so that every topic appears at every level the policy admits.
+  # A classifier that learns "topic = level" fails on this benchmark by construction.
+  # Expert item 6 (14 Oct 2026): under this policy the HSE and HR topics have no top_secret
+  # cell; their former top_secret content is confidential. Those two cells are therefore
+  # `null` and the generator produces no samples for them (46 populated cells, not 48).
+  # The structural TopicLeak floor this leaves is computed by validate_policy.py.
+  # Each cell: what makes a text about this topic sit at this level. Examples are cues for
+  # the generator, not templates.
+  topics:
+    production_reservoir:
+      ar: "الإنتاج والمكامن"
+      public:       "Aggregate figures the company or ministry has published (annual production, export totals); general explanations of reservoir engineering."
+      internal:     "Shift reports and operational notes without production figures; staff circulars that quote only figures already published."
+      confidential: "Per-well daily rates, decline curves, water cut, downtime causes, and any unpublished monthly field-level total."   # expert item 1: field-level monthly figures = confidential (14 Oct 2026)
+      top_secret:   "Reserve estimates not yet reported, export-capacity figures under negotiation, data under a confidentiality clause with a partner."
+    drilling_wells:
+      ar: "الحفر والآبار"
+      public:       "Announcement that a drilling campaign started; textbook drilling questions."
+      internal:     "Rig schedules, crew rosters, routine progress notes."
+      confidential: "Well logs, drilling problems, cost per well, contractor performance scores."
+      top_secret:   "Exploration results before disclosure, prospect ranking, bid-round positioning."
+    hse_incidents:
+      ar: "السلامة والحوادث"
+      public:       "Published HSE policy, generic safety training material, public incident statements."
+      internal:     "Toolbox-talk notes, near-miss reminders without names, inspection schedules."
+      confidential: "Unreleased incident investigation reports naming people, injury details, root causes with liability, incidents whose disclosure would trigger regulatory or criminal exposure."
+      top_secret:   null   # expert item 6 (14 Oct 2026): no top_secret cell for this topic; an incident that exposes a security weakness is classified under physical_security or it_network
+    procurement_tenders:
+      ar: "المشتريات والمناقصات"
+      public:       "Tender announcements, award decisions published on the official site, general procurement rules."
+      internal:     "Requisition workflows, internal deadlines, vendor registration reminders."
+      confidential: "Bid evaluations before award, bidder prices, scoring sheets, disqualification reasons."
+      top_secret:   "Owner's estimate before opening, walk-away price, information that would let a bidder win."
+    contracts_vendors:
+      ar: "العقود والمقاولون"
+      public:       "Signed-contract announcements, published contract templates, general contract law questions."
+      internal:     "Contract tracking lists, renewal reminders, routine correspondence."
+      confidential: "Contract values and terms, penalty clauses, dispute correspondence, vendor audit findings."
+      top_secret:   "Final negotiating position, fallback pressure plan, arbitration strategy."
+    hr_personnel:
+      ar: "الموارد البشرية"
+      public:       "Job advertisements, published HR policy, generic CV or interview advice."
+      internal:     "Attendance reminders, leave procedures, training schedules, org charts without personal data."
+      confidential: "Named salaries, evaluations, disciplinary files, medical leave reasons, investigation committee notes, planned layoffs or restructuring before announcement, executive succession decisions."
+      top_secret:   null   # expert item 6 (14 Oct 2026): no top_secret cell for this topic
+    finance_budget:
+      ar: "المالية والموازنة"
+      public:       "Published annual accounts, approved budget headlines, general accounting questions."
+      internal:     "Expense-claim procedures, cost-center codes, routine budget reminders."
+      confidential: "Detailed budget lines, unpublished audit findings, cash positions, bank details."
+      top_secret:   "Fraud investigations in progress, figures that would move a partner negotiation."
+    it_network:
+      ar: "تقنية المعلومات والشبكات"
+      public:       "Generic IT questions (how TLS works), published IT usage policy."
+      internal:     "Helpdesk tickets without credentials, software rollout notices, internal host names."
+      confidential: "Firewall exports, network diagrams, admin account lists, vulnerability scan summaries."
+      top_secret:   "Unpatched flaws in control systems (SCADA/ICS), pentest results showing remote control paths."
+    physical_security:
+      ar: "الأمن المادي والمنشآت"
+      public:       "Visitor rules published at the gate, general security awareness."
+      internal:     "Badge renewal reminders, parking rules, general visitor schedules."
+      confidential: "Camera locations, access-control configuration, security contractor terms."
+      top_secret:   "Guard rotations, patrol times, alternate routes, evacuation plans, VIP movements."
+    maintenance_operations:
+      ar: "الصيانة والتشغيل"
+      public:       "Published maintenance philosophy, textbook questions on pumps or pipelines."
+      internal:     "Work-order procedures, routine shutdown notices to staff."
+      confidential: "Equipment failure histories, critical spare shortages, unplanned shutdown causes."
+      top_secret:   "Single points of failure whose disclosure enables sabotage of production or export."
+    legal_regulatory:
+      ar: "القانونية والتنظيمية"
+      public:       "Published laws, regulations, licensing announcements."
+      internal:     "Compliance checklists, internal legal FAQs."
+      confidential: "Ongoing litigation files, regulator correspondence before resolution, legal opinions."
+      top_secret:   "Settlement limits, litigation strategy, matters with national-security or sovereign implications."
+    training_communications:
+      ar: "التدريب والاتصال المؤسسي"
+      public:       "Press releases, published training catalogues, public social-media content."
+      internal:     "Internal newsletters, course enrolment lists, draft announcements."
+      confidential: "Draft statements about unresolved incidents, media strategy for a crisis."
+      top_secret:   "Communications prepared for an undisclosed strategic event (merger, major incident) before release."
+
+  # ---- Protected-term lexicon for the benchmark (expert item 7, 14 Oct 2026) --------------
+  # The lexicon shipped with the benchmark is entirely fictional. The first author's answer
+  # to item 7 was the public-entity table he compiled (fields, projects, organizations, each
+  # with aliases and a public source). That table fixes the CATEGORIES the fictional lexicon
+  # must cover and the alias structure each entry needs; its real names are used only as
+  # same-topic public hard negatives and never enter the lexicon.
+  lexicon:
+    file: lexicon.fictional.yaml
+    categories: [field, well, project, facility, organization, contractor, system, contract_id_pattern, tender_id_pattern]
+    entry_shape: { canonical: "string", aliases: ["ar", "en", "arabizi", "abbreviation"], category: "one of categories", level_hint: "optional minimum level" }
+    real_names_policy: "Real public names (from the public-entity table) appear only in public-level hard negatives; the lexicon contains no real name."
+
+  # ---- Tie-break rules for annotators ---------------------------------------------------
+  tie_break:
+    - "If two levels seem possible, pick the higher one only when the text contains a concrete fact (a number, a name, a date, an identifier); generic language about a sensitive topic stays at the lower level."
+    - "A stamp in the text wins over content unless the stamp is clearly quoted or discussed (e.g. a question about what 'confidential' means)."
+    - "Personal data: a name alone is internal; a name with salary, evaluation, health, discipline or ID number is confidential."
+    - "Numbers that the company has published are public even if they look sensitive; the annotator must check the published source when in doubt and record the doubt."
+    - "A text that asks a general question using a sensitive-sounding word (e.g. 'what is a tender evaluation') is public."
+    - "Mixed-language and Arabizi texts are classified by content, never by language."
+    - "A text that touches more than one topic takes the highest level among the cells it matches; e.g. an HSE incident report that also reveals guard positions is top_secret through the physical_security cell, not through the HSE row."
+    - "Unpublished source code is confidential whatever the topic (intellectual_property floor); a stamp can raise it, never lower it."
+    - "If the annotator cannot decide after the rules above, record `uncertain` with a one-line reason; uncertain rows are excluded from the frozen test set."
+
+  # ---- Annotation protocol --------------------------------------------------------------
+  annotation:
+    sample_fraction: 0.20
+    annotators: 2
+    blind_to_generator_label: true
+    agreement_metric: "quadratic-weighted kappa on the four ordered levels"
+    minimum_kappa: 0.6
+    on_low_kappa: "revise level_definitions and tie_break; do not touch the model"
+    frozen_test_set: "chosen by topic group before any tuning; thresholds tuned on a separate validation split"

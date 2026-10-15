@@ -287,3 +287,24 @@ def test_parse_level_aliases_and_rejects_unknown(tmp_path):
     (tmp_path / "bad2.csv").write_text("group,chunks,chars,level,note\nzzz.docx,3,10,public,\n", encoding="utf-8")
     with pytest.raises(ValueError):
         docsheet.apply_doc_labels(str(pool), str(tmp_path / "bad2.csv"), str(tmp_path / "o.jsonl"))
+
+
+def test_csv_field_limit_is_raised_without_overflow(monkeypatch):
+    """Regression for the Windows failure: field_size_limit(sys.maxsize) raises OverflowError when the
+    limit is a 32-bit C long. The helper must back off instead of failing, and still lift the default."""
+    import csv
+    from scorpion.data import ingest
+
+    calls = []
+    real = csv.field_size_limit
+
+    def fake_limit(value=None):
+        # Simulate a platform whose C long is 32-bit.
+        if value is not None and value > 2**31 - 1:
+            raise OverflowError("Python int too large to convert to C long")
+        calls.append(value)
+        return real()
+
+    monkeypatch.setattr(csv, "field_size_limit", fake_limit)
+    chosen = ingest._raise_csv_field_limit()
+    assert chosen <= 2**31 - 1 and chosen > 131072 and calls == [chosen]

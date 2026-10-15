@@ -221,12 +221,26 @@ def parse_mapping(spec: str) -> dict[str, str]:
     return out
 
 
+def _raise_csv_field_limit() -> int:
+    """Lift the csv module's 128 KB field limit so long document bodies are not rejected.
+
+    `csv.field_size_limit(sys.maxsize)` raises OverflowError on Windows, where the limit is a C long
+    (32-bit) even on 64-bit Python. Halve the request until the interpreter accepts it."""
+    limit = sys.maxsize
+    while True:
+        try:
+            csv.field_size_limit(limit)
+            return limit
+        except OverflowError:
+            limit //= 2
+
+
 def import_csv(path: str | Path, out: str | Path, text_col: str, label_col: str, mapping: dict[str, str],
                group_col: str | None = None, strip: bool = True, per_class: int | None = None, seed: int = 7,
                max_chars: int = 1500, min_chars: int = 80) -> dict[str, int]:
     """Import an ALREADY-LABELED CSV (e.g. a public dataset that carries official classification labels), mapping its
     labels to Scorpion levels. Texts are truncated to `max_chars`; `per_class` caps rows per level (random sample)."""
-    csv.field_size_limit(sys.maxsize)
+    _raise_csv_field_limit()
     rng = random.Random(seed)
     buckets: dict[str, list[dict]] = {l: [] for l in LEVELS}
     skipped_unmapped = skipped_short = 0

@@ -3,4 +3,4 @@ from .engine import Scorpion, Decision
 from .policy import Policy, load_policy
 
 __all__ = ["Scorpion", "Decision", "Policy", "load_policy"]
-__version__ = "0.5.0"
+__version__ = "0.5.1"

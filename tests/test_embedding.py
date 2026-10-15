@@ -98,3 +98,11 @@ def test_embedding_plus_gazetteer_in_shadow_mode(trained):
     d = eng.inspect("لخص لي وضع مشروع النهر هذا الأسبوع")
     assert d.action == "allow" and d.classifier_info["mode"] == "shadow"   # logged, not enforced
     assert d.classifier_info["components"]["gazetteer"]["level"] == "confidential"
+
+
+def test_safe_name_handles_hub_ids_and_windows_paths():
+    from scorpion.classifier.embedding import safe_name
+    assert safe_name("intfloat/multilingual-e5-small") == "intfloat_multilingual-e5-small"
+    w = safe_name(r"C:\Users\mustafa\models\multilingual-e5-small")
+    assert all(ch not in w for ch in '\\/:*?"<>|') and w.endswith("multilingual-e5-small")
+    assert len(safe_name("x" * 500)) <= 80

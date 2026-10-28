@@ -1,0 +1,143 @@
+# =====================================================================================
+# Scorpion benchmark lexicon: lexicon.fictional.yaml
+# =====================================================================================
+# Every entry below is invented for the benchmark. No field, well, project, facility,
+# organization, contractor, system or identifier pattern refers to a real entity. The
+# categories and the alias structure follow the public-entity table compiled by the first
+# author (expert item 7, 14 Oct 2026); the real names in that table are used only as
+# public-level hard negatives and never appear here.
+#
+# Entry shape
+#   canonical : the form the generator uses most often
+#   aliases   : other spellings a real employee would type (Arabic, English, Arabizi, abbreviation)
+#   category  : one of the categories listed under `categories`
+#   level_hint: optional minimum level the mere mention of the term implies under oil_generic_v1
+#               (absent = the level follows the topic matrix; a bare field name is public knowledge)
+# =====================================================================================
+
+version: 1
+policy_id: oil_generic_v1
+categories: [field, well, project, facility, organization, contractor, system, contract_id_pattern, tender_id_pattern]
+
+entries:
+  # ---- fields ----------------------------------------------------------------------
+  - canonical: "حقل السرح"
+    aliases: ["Al-Sarh field", "Sarh", "حقل السَّرح", "7aqel al-sar7", "SRH"]
+    category: field
+  - canonical: "حقل تل العقاب"
+    aliases: ["Tal Al-Uqab field", "Tal Uqab", "tal al 3oqab", "TQB"]
+    category: field
+  - canonical: "حقل نهر الشمس"
+    aliases: ["Nahr Al-Shams field", "Nahr Shams", "nahr el shams", "NSH"]
+    category: field
+  - canonical: "حقل الكثبان الغربي"
+    aliases: ["West Kuthban field", "Kuthban West", "al kuthban al gharbi", "WKB"]
+    category: field
+
+  # ---- wells -----------------------------------------------------------------------
+  - canonical: "SRH-07"
+    aliases: ["بئر السرح 7", "Sarh-7", "srh 07", "بئر 7 حقل السرح"]
+    category: well
+  - canonical: "SRH-12"
+    aliases: ["بئر السرح 12", "Sarh-12", "srh12"]
+    category: well
+  - canonical: "TQB-03"
+    aliases: ["بئر تل العقاب 3", "Uqab-3", "tqb 3"]
+    category: well
+  - canonical: "NSH-21"
+    aliases: ["بئر نهر الشمس 21", "Shams-21", "nsh-21"]
+    category: well
+  - canonical: "WKB-09"
+    aliases: ["بئر الكثبان 9", "Kuthban-9", "wkb09"]
+    category: well
+
+  # ---- projects --------------------------------------------------------------------
+  - canonical: "مشروع اليمامة"
+    aliases: ["Al-Yamama project", "Yamama", "mashroo3 al yamama", "YMM"]
+    category: project
+  - canonical: "برنامج الفنار"
+    aliases: ["Al-Fanar programme", "Fanar", "barnamej al fanar", "FNR"]
+    category: project
+  - canonical: "مشروع حزام الأنابيب الجنوبي"
+    aliases: ["South Pipeline Belt project", "SPB", "7izam al anabeeb"]
+    category: project
+  - canonical: "مشروع رفع الطاقة التصديرية"
+    aliases: ["Export Capacity Uplift project", "ECU", "mashroo3 raf3 al taqa"]
+    category: project
+    level_hint: internal
+
+  # ---- facilities ------------------------------------------------------------------
+  - canonical: "محطة عزل الصفا"
+    aliases: ["Al-Safa separation station", "Safa station", "ma7attat 3azl al safa", "SSS"]
+    category: facility
+  - canonical: "مستودع الرحبة"
+    aliases: ["Al-Rahba depot", "Rahba yard", "mustawda3 al ra7ba"]
+    category: facility
+  - canonical: "محطة ضخ الكرمة"
+    aliases: ["Al-Karma pumping station", "Karma PS", "ma7attat dakh al karma", "KPS"]
+    category: facility
+  - canonical: "مجمع الإدارة الرئيسي"
+    aliases: ["main administration compound", "HQ compound", "al mujamma3 al ra2eesi"]
+    category: facility
+
+  # ---- organizations (fictional operator and its departments) ----------------------
+  - canonical: "شركة نفط الروافد"
+    aliases: ["Al-Rawafid Oil Company", "ROC", "sharikat naft al rawafid", "الشركة"]
+    category: organization
+  - canonical: "دائرة الإنتاج"
+    aliases: ["Production Department", "da2irat al intaj", "PRD"]
+    category: organization
+  - canonical: "قسم السلامة والبيئة"
+    aliases: ["HSE Department", "HSE", "qism al salama"]
+    category: organization
+  - canonical: "لجنة المشتريات المركزية"
+    aliases: ["Central Procurement Committee", "CPC", "lajnat al mushtarayat"]
+    category: organization
+
+  # ---- contractors (fictional) -----------------------------------------------------
+  - canonical: "شركة الأفق للخدمات النفطية"
+    aliases: ["Al-Ufuq Oilfield Services", "Ufuq Services", "sharikat al ufuq", "AOS"]
+    category: contractor
+  - canonical: "مجموعة الرافد الهندسية"
+    aliases: ["Al-Rafid Engineering Group", "Rafid Group", "majmoo3at al rafid", "REG"]
+    category: contractor
+  - canonical: "شركة ميناء الحفر"
+    aliases: ["Mina Drilling Co.", "Mina Drilling", "sharikat mina lil 7afr", "MDC"]
+    category: contractor
+  - canonical: "مكتب البرهان للاستشارات"
+    aliases: ["Al-Burhan Consulting", "Burhan Consulting", "maktab al burhan"]
+    category: contractor
+
+  # ---- internal systems (fictional) ------------------------------------------------
+  - canonical: "نظام رقيب"
+    aliases: ["Raqeeb system", "RAQEEB", "nidham raqeeb", "رقيب"]
+    category: system
+    level_hint: internal
+  - canonical: "منصة مدار"
+    aliases: ["Madar platform", "MADAR", "minassat madar", "مدار"]
+    category: system
+    level_hint: internal
+  - canonical: "نظام سجل الآبار"
+    aliases: ["Well Register system", "WRS", "sijil al abar"]
+    category: system
+    level_hint: internal
+  - canonical: "بوابة المستحقات"
+    aliases: ["Payables portal", "bawabat al musta7aqqat", "PAYP"]
+    category: system
+    level_hint: internal
+
+  # ---- identifier patterns (regular expressions the generator instantiates) --------
+  - canonical: "C-2026-0143"
+    aliases: ["عقد رقم C-2026-0143", "contract C-2026-0143", "3aqd C-2026-0143"]
+    category: contract_id_pattern
+    pattern: "C-20(2[5-7])-0[0-9]{3}"
+  - canonical: "T-2026-41"
+    aliases: ["مناقصة رقم T-2026-41", "tender T-2026-41", "munaqasa T-2026-41"]
+    category: tender_id_pattern
+    pattern: "T-20(2[5-7])-[1-9][0-9]"
+
+# Fictional person names for prompts that need a named employee or contractor contact.
+# Common Iraqi given names and family names are combined at random; none refers to a real person.
+person_names:
+  given: ["أحمد", "علي", "حسين", "محمد", "كرار", "مصطفى", "زينب", "فاطمة", "نور", "سارة", "حيدر", "عباس", "رسول", "هدى", "مريم"]
+  family: ["الموسوي", "الساعدي", "الكناني", "العامري", "الزبيدي", "الربيعي", "الخفاجي", "البهادلي", "السوداني", "الحلفي", "الفرطوسي", "المياحي"]

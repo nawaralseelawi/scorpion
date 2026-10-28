@@ -1,0 +1,42 @@
+{
+  "n": 4600,
+  "topic_leak": 0.025,
+  "lang_leak": 0.0,
+  "model_leak": 0.0005,
+  "template_leak_24": 0.3609,
+  "frame_leak_24": 0.0022,
+  "length_leak": 0.0803,
+  "publication_cue_by_level": {
+    "public": 0.114,
+    "internal": 0.084,
+    "confidential": 0.119,
+    "top_secret": 0.161
+  },
+  "duplicate_rate": 0.0,
+  "per_level": {
+    "public": 1200,
+    "internal": 1200,
+    "confidential": 1200,
+    "top_secret": 1000
+  },
+  "per_lang_mode": {
+    "msa": 920,
+    "iraqi": 920,
+    "english": 920,
+    "mixed": 920,
+    "arabizi": 920
+  },
+  "per_model": {
+    "anthropic:claude-sonnet-5-5": 1568,
+    "openrouter:openai/gpt-6-luna": 1634,
+    "openrouter:qwen/qwen3.7-plus": 1398
+  },
+  "tokens": {
+    "openrouter:openai/gpt-6-luna:input_tokens": 12384,
+    "openrouter:openai/gpt-6-luna:output_tokens": 1703,
+    "openrouter:qwen/qwen3.7-plus:input_tokens": 9827,
+    "openrouter:qwen/qwen3.7-plus:output_tokens": 1275
+  },
+  "cells_planned": 230,
+  "per_cell_target": 20
+}

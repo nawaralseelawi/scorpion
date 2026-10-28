@@ -1,0 +1,10 @@
+{
+  "seed": 7,
+  "per_cell": 4,
+  "n": 920,
+  "cells": 230,
+  "source_rows": 4600,
+  "source_sha256": "646cc8360ed33c41351601902bfdc9b07276fb585c10a3f181a34d0afaf73e62",
+  "annotation_set_sha256": "5e8c33ff4d20d93800d814558358c007a63c66b4768787e1759f750b2338ee10",
+  "annotation_key_sha256": "95437e104abcc147f975e67dfc888a79e2059a842b8f6de9223baf160017eb77"
+}

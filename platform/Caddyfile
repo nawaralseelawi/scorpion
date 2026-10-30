@@ -1,0 +1,11 @@
+# Public entry point. Caddy obtains and renews the HTTPS certificate for SCORPION_DOMAIN by itself.
+{$SCORPION_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+	reverse_proxy open-webui:8080
+}

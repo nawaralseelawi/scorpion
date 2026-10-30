@@ -1,0 +1,105 @@
+# Scorpion research platform: Open WebUI -> LiteLLM (Scorpion guardrail) -> Scorpion service -> Claude.
+# Only Caddy publishes ports; the other services talk on the internal network.
+# Start:  docker compose up -d --build      (run inside the platform folder, after creating .env)
+
+name: scorpion
+
+services:
+  scorpion:
+    build:
+      context: ..
+      dockerfile: platform/scorpion_service/Dockerfile
+    restart: unless-stopped
+    environment:
+      SCORPION_SERVICE_KEY: ${SCORPION_SERVICE_KEY:?set SCORPION_SERVICE_KEY in .env}
+      SCORPION_LOG_HMAC_KEY: ${SCORPION_LOG_HMAC_KEY:?set SCORPION_LOG_HMAC_KEY in .env}
+      SCORPION_POLICY: /app/oil_generic_v1.yaml
+      SCORPION_LANG: ${SCORPION_LANG:-ar}
+      SCORPION_LOCAL_MODEL: ""
+    networks: [internal]
+    logging: &logging
+      driver: json-file
+      options: {max-size: "10m", max-file: "5"}
+
+  litellm:
+    build:
+      context: ..
+      dockerfile: platform/litellm/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      scorpion: {condition: service_healthy}
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?set ANTHROPIC_API_KEY in .env}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?set LITELLM_MASTER_KEY in .env}
+      SCORPION_SERVICE_KEY: ${SCORPION_SERVICE_KEY}
+      SCORPION_SERVICE_URL: http://scorpion:8100
+      SCORPION_LANG: ${SCORPION_LANG:-ar}
+    networks: [internal]
+    logging: *logging
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:v0.12.5
+    restart: unless-stopped
+    depends_on:
+      litellm: {condition: service_healthy}
+    environment:
+      # The environment is the source of truth; settings changed in the admin panel reset on restart.
+      ENABLE_PERSISTENT_CONFIG: "False"
+      WEBUI_NAME: "Scorpion"
+      WEBUI_URL: https://${SCORPION_DOMAIN}
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?set WEBUI_SECRET_KEY in .env}
+      # Accounts: the first account becomes admin; later sign-ups wait for approval.
+      ENABLE_SIGNUP: "True"
+      DEFAULT_USER_ROLE: pending
+      ENABLE_ADMIN_CHAT_ACCESS: "False"
+      # Models: only the Scorpion gateway.
+      ENABLE_OLLAMA_API: "False"
+      ENABLE_OPENAI_API: "True"
+      OPENAI_API_BASE_URL: http://litellm:4000/v1
+      OPENAI_API_KEY: ${LITELLM_MASTER_KEY}
+      ENABLE_DIRECT_CONNECTIONS: "False"
+      # Background tasks would send chat content through extra model calls; keep them off.
+      ENABLE_TITLE_GENERATION: "False"
+      ENABLE_TAGS_GENERATION: "False"
+      ENABLE_FOLLOW_UP_GENERATION: "False"
+      ENABLE_AUTOCOMPLETE_GENERATION: "False"
+      ENABLE_RETRIEVAL_QUERY_GENERATION: "False"
+      ENABLE_SEARCH_QUERY_GENERATION: "False"
+      # Features outside the study.
+      ENABLE_WEB_SEARCH: "False"
+      ENABLE_IMAGE_GENERATION: "False"
+      ENABLE_CODE_INTERPRETER: "False"
+      ENABLE_CODE_EXECUTION: "False"
+      ENABLE_MEMORIES: "False"
+      ENABLE_COMMUNITY_SHARING: "False"
+      ENABLE_EVALUATION_ARENA_MODELS: "False"
+      ENABLE_VERSION_UPDATE_CHECK: "False"
+    volumes:
+      - open-webui-data:/app/backend/data
+    networks: [internal]
+    logging: *logging
+
+  caddy:
+    image: caddy:2.11.7
+    restart: unless-stopped
+    depends_on: [open-webui]
+    environment:
+      SCORPION_DOMAIN: ${SCORPION_DOMAIN:?set SCORPION_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [internal]
+    logging: *logging
+
+networks:
+  internal: {}
+
+volumes:
+  open-webui-data: {}
+  caddy-data: {}
+  caddy-config: {}

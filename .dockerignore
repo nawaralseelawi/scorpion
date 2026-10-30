@@ -1,0 +1,15 @@
+# Docker build context is the repository root (platform/docker-compose.yml).
+# Only the engine package, the policies and the platform code are needed in the images;
+# everything else stays out, above all any local data file.
+.git
+data
+cache
+models
+notebooks
+benchmark
+tools
+tests
+**/__pycache__
+**/*.pyc
+platform/.env
+platform/tests

@@ -1,0 +1,30 @@
+# LiteLLM proxy configuration for the Scorpion research platform.
+# Secrets come from the environment (platform/.env); none is written here.
+
+model_list:
+  - model_name: claude-sonnet-5-5
+    litellm_params:
+      model: anthropic/claude-sonnet-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+      # Claude 5.x rejects sampling parameters that some chat front ends send by default.
+      additional_drop_params: ["temperature", "top_p", "top_k"]
+  - model_name: claude-haiku-5-5
+    litellm_params:
+      model: anthropic/claude-haiku-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+      additional_drop_params: ["temperature", "top_p", "top_k"]
+
+litellm_settings:
+  drop_params: true
+  # Keep prompt and reply text out of every LiteLLM log and callback.
+  turn_off_message_logging: true
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+
+guardrails:
+  - guardrail_name: scorpion
+    litellm_params:
+      guardrail: scorpion_guardrail.ScorpionGuardrail
+      mode: [pre_call, post_call]
+      default_on: true

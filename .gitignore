@@ -10,3 +10,4 @@ data/*.real.jsonl
 data/unlabeled_balanced.jsonl
 data/doc_labels.csv
 data/real_labeled.jsonl
+platform/.env

@@ -9,8 +9,8 @@ The vault that Anonymize fills with original values is emptied after every promp
 prompt survives into the next and memory does not grow over the run. LLM Guard logging is set to ERROR.
 
 Runs inside the pinned image (baselines/docker/llmguard.Dockerfile):
-  docker run --rm -v "%cd%:/work" -v scorpion-hf-cache:/root/.cache scorpion-llmguard ^
-      python baselines/run_llmguard.py --output results/preds_llmguard.jsonl
+  docker run --rm -v "C:\\scorpion:/work" scorpion-llmguard python baselines/run_llmguard.py --output results/preds_llmguard.jsonl
+(an absolute host path works in both cmd and PowerShell; %cd% is cmd-only)
 """
 from __future__ import annotations
 

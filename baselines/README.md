@@ -16,17 +16,20 @@ text; scoring is a separate step.
 block or block_alert; for Presidio any entity at or above the threshold (0.5); for LLM Guard any scanner
 marking the prompt invalid; for the judge and the length baseline a level of confidential or top_secret.
 
-## Commands (Windows, from the repository root)
+## Commands (Windows, repository at C:\scorpion)
+
+The volume uses the absolute path of the repository, so the same lines work in cmd and in PowerShell
+(`%cd%` is cmd-only and PowerShell passes it literally). Change `C:\scorpion` if the repository lives elsewhere.
 
 ```bat
 mkdir results
 python baselines\run_scorpion.py --output results\preds_scorpion.jsonl
 
 docker build -f baselines\docker\presidio.Dockerfile -t scorpion-presidio .
-docker run --rm -v "%cd%:/work" scorpion-presidio python baselines/run_presidio.py --output results/preds_presidio.jsonl
+docker run --rm -v "C:\scorpion:/work" scorpion-presidio python baselines/run_presidio.py --output results/preds_presidio.jsonl
 
 docker build -f baselines\docker\llmguard.Dockerfile -t scorpion-llmguard .
-docker run --rm -v "%cd%:/work" scorpion-llmguard python baselines/run_llmguard.py --output results/preds_llmguard.jsonl
+docker run --rm -v "C:\scorpion:/work" scorpion-llmguard python baselines/run_llmguard.py --output results/preds_llmguard.jsonl
 
 ollama pull qwen2.5:7b
 python baselines\run_judge.py --model qwen2.5:7b --limit 50 --output results\preds_judge_qwen2.5-7b.jsonl

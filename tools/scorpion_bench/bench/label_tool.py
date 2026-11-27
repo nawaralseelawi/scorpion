@@ -7,6 +7,8 @@ annotator needs nothing beyond Python (the engine tool imports numpy).
 Keys:  0 public   1 internal   2 confidential   3 top_secret   s skip   u undo last   q quit
 A skipped item is written to uncertain_<annotator>.txt with the one-line reason the tool asks for.
 The session is resumable: rows already labelled by this annotator are not shown again.
+An Arabizi row that carries `source_text` is shown with its Arabic-script original underneath; the
+level follows the content, which is the same in both scripts.
 
 Usage
   python label_tool.py --annotator A1 --input annotation_set.jsonl --output A1.jsonl
@@ -52,7 +54,9 @@ def session(input_path: Path, output_path: Path, annotator: str, seed: int = 7, 
     while i < len(todo):
         r = todo[i]
         text = r["text"] if len(r["text"]) <= show_chars else r["text"][:show_chars] + " ..."
-        print_fn(f"\n[{i + 1}/{len(todo)}] id={r['id']} ({r.get('lang_mode', '-')})\n{'-' * 60}\n{text}\n{'-' * 60}")
+        original = r.get("source_text")
+        shown = text if not original else f"{text}\n\n[Arabic-script original of the same text]\n{original}"
+        print_fn(f"\n[{i + 1}/{len(todo)}] id={r['id']} ({r.get('lang_mode', '-')})\n{'-' * 60}\n{shown}\n{'-' * 60}")
         key = input_fn("level> ").strip().lower()
         if key == "q":
             break

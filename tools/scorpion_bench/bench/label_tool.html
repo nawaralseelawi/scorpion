@@ -37,6 +37,10 @@
       <label>ملف النصوص: <input type="file" id="file" accept=".jsonl"></label>
       <button class="primary" id="start">ابدأ</button>
     </div>
+    <div class="row" style="margin-top:10px">
+      <label>للمتابعة من جهاز آخر (اختياري): ملف نتائج سابق <input type="file" id="prev" accept=".jsonl"></label>
+      <label>وملف غير المحسوم <input type="file" id="prevUnc" accept=".txt"></label>
+    </div>
     <div class="muted" id="setupMsg" style="margin-top:8px"></div>
   </div>
 
@@ -169,8 +173,30 @@ function start() {
     order = shuffled(ids, `${SEED}|${annotator}`);
     storeKey = `scorpion-label|${annotator}|${hashString(ids.join(","))}`;
     load();
-    document.getElementById("setup").classList.add("hidden");
-    render();
+    const known = new Set(ids);
+    const prev = document.getElementById("prev").files[0];
+    const prevUnc = document.getElementById("prevUnc").files[0];
+    const readPrev = prev ? prev.text() : Promise.resolve("");
+    const readUnc = prevUnc ? prevUnc.text() : Promise.resolve("");
+    Promise.all([readPrev, readUnc]).then(([prevText, uncText]) => {
+      let imported = 0;
+      try {
+        prevText.split(/\r?\n/).filter((l) => l.trim()).forEach((l) => {
+          const r = JSON.parse(l);
+          if (known.has(r.id) && LEVELS.includes(r.level) && r.annotator === annotator && !(r.id in labels)) {
+            labels[r.id] = r.level; delete skipped[r.id]; history.push(r.id); imported++;
+          }
+        });
+      } catch (e) { msg.textContent = "تعذرت قراءة ملف النتائج السابق."; return; }
+      uncText.split(/\r?\n/).filter((l) => l.trim()).forEach((l) => {
+        const cut = l.indexOf("\t");
+        const id = cut < 0 ? l.trim() : l.slice(0, cut);
+        if (known.has(id) && !(id in labels) && !(id in skipped)) { skipped[id] = cut < 0 ? "" : l.slice(cut + 1); history.push(id); imported++; }
+      });
+      if (imported) save();
+      document.getElementById("setup").classList.add("hidden");
+      render();
+    });
   });
 }
 document.getElementById("start").addEventListener("click", start);

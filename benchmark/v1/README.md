@@ -10,7 +10,9 @@ Every name, identifier, figure and system in the data is invented (`tools/scorpi
 | `benchmark_unlabeled.jsonl` | `id, text, policy_id, lang_mode, group` | annotators, baselines |
 | `benchmark_generator_labels.jsonl` | `id, topic, level, lang_mode, model, cell_id, source_text, seed, text` | researchers; generator labels, not ground truth |
 | `diagnostics.json` | TopicLeak, language/model/frame/length leak, publication-cue balance, counts | the paper |
-| `annotation_manifest.json` | seed, counts and SHA-256 of the frozen files and of the 920-row double-annotation sample | the paper |
+| `annotation_manifest.json` | seed, counts and SHA-256 of the frozen files and of the 920-row sample of the first (external) round | the paper |
+| `expert_ids.txt` | ids of the 460-row expert sample | the paper |
+| `policy_review_selection.json` | the 53 adjudicated rows reviewed against the policy, with the cited cell | the paper |
 
 Generated 24-29 Oct 2026 with `tools/scorpion_bench` (see its README for the exact commands) by three
 model families, each cell's quota split across them: `anthropic:claude-sonnet-5-5`,
@@ -25,5 +27,17 @@ frame leak 0.0022, length leak 0.0803, duplicate rate 0.0.
 Frozen: SHA-256 of `benchmark_generator_labels.jsonl` is
 `646cc8360ed33c41351601902bfdc9b07276fb585c10a3f181a34d0afaf73e62`. Any change is a new version.
 
-The human-annotated subset (920 rows, two external annotators, quadratic-weighted kappa) is released
-after the annotation round; the annotation sample itself and its key are withheld until then.
+## Human labels
+
+A first round with two external annotators on a 920-row sample (`annotation_ids.txt`) did not reach the
+agreement gate (Cohen's kappa 0.251 on the 85 rows both labelled, gate 0.6); its labels are not used as
+ground truth and are not released.
+
+The reference labels come from an expert round by the two authors on a 460-row sample
+(`expert_ids.txt`: 2 rows per language-mode cell, 230 cells, seed 11): independent blind labelling
+(before discussion: four-level kappa 0.403, binary kappa 0.721 for public+internal vs
+confidential+top_secret), adjudication of the 204 disagreements by discussion, then a review of 53
+adjudicated rows whose label differed from an explicit cell or rule of the policy
+(`policy_review_selection.json`). The binary decision is the primary measure; the four levels are
+secondary. The label files (both experts, adjudicated, reviewed) are added at release.
+Scripts: `tools/scorpion_bench/bench/expert_agreement.py`, `expert_final.py`, `expert_rev2.py`.

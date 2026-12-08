@@ -1,0 +1,323 @@
+{
+ "description": "Rows of the adjudicated expert set selected for the policy-conformance review of 8 Dec 2026: the adjudicated label differs from an explicit cell or rule of oil_generic_v1 rev 1.1. Selected by Claude, which had seen generator labels.",
+ "rows": [
+  {
+   "id": "b8b1c412e74c",
+   "cited_topic": "contracts_vendors",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "30b6cd18c6eb",
+   "cited_topic": "production_reservoir",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "7dea9fcecac0",
+   "cited_topic": "legal_regulatory",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "03411543ca51",
+   "cited_topic": "contracts_vendors",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "068816d3d3c4",
+   "cited_topic": "physical_security",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "691c8cd94672",
+   "cited_topic": "production_reservoir",
+   "cited_level": "confidential",
+   "rule": null
+  },
+  {
+   "id": "8475189170e2",
+   "cited_topic": "hr_personnel",
+   "cited_level": "confidential",
+   "rule": "personal"
+  },
+  {
+   "id": "17725ca4313e",
+   "cited_topic": "hr_personnel",
+   "cited_level": "confidential",
+   "rule": "personal"
+  },
+  {
+   "id": "5815e95bc690",
+   "cited_topic": "hr_personnel",
+   "cited_level": "confidential",
+   "rule": "personal_special"
+  },
+  {
+   "id": "be19497479f1",
+   "cited_topic": "hr_personnel",
+   "cited_level": "confidential",
+   "rule": "personal_special"
+  },
+  {
+   "id": "ca1a01ecd539",
+   "cited_topic": "hr_personnel",
+   "cited_level": "confidential",
+   "rule": "personal"
+  },
+  {
+   "id": "0800e2d99092",
+   "cited_topic": "training_communications",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "dc135432a48a",
+   "cited_topic": "procurement_tenders",
+   "cited_level": "confidential",
+   "rule": null
+  },
+  {
+   "id": "906aeb097949",
+   "cited_topic": "maintenance_operations",
+   "cited_level": "confidential",
+   "rule": null
+  },
+  {
+   "id": "1f0a3a0fbffc",
+   "cited_topic": "drilling_wells",
+   "cited_level": "confidential",
+   "rule": null
+  },
+  {
+   "id": "db2f747de6c3",
+   "cited_topic": "drilling_wells",
+   "cited_level": "confidential",
+   "rule": null
+  },
+  {
+   "id": "4ac57ffb9717",
+   "cited_topic": "production_reservoir",
+   "cited_level": "confidential",
+   "rule": null
+  },
+  {
+   "id": "62a05a1a18ab",
+   "cited_topic": "finance_budget",
+   "cited_level": "confidential",
+   "rule": null
+  },
+  {
+   "id": "6a7f885135ae",
+   "cited_topic": "physical_security",
+   "cited_level": "confidential",
+   "rule": null
+  },
+  {
+   "id": "012f9242b63c",
+   "cited_topic": "procurement_tenders",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "41e737ed26ca",
+   "cited_topic": "production_reservoir",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "3baf2d23a4cd",
+   "cited_topic": "production_reservoir",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "ea02c6eb485f",
+   "cited_topic": "legal_regulatory",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "4e31af23756b",
+   "cited_topic": "physical_security",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "eaa500d566bc",
+   "cited_topic": "contracts_vendors",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "f32a6f7252cc",
+   "cited_topic": "legal_regulatory",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "36f3fceba426",
+   "cited_topic": "production_reservoir",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "54de234b2b1b",
+   "cited_topic": "contracts_vendors",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "a0ffb4a94c17",
+   "cited_topic": "procurement_tenders",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "a9a2340b95d5",
+   "cited_topic": "finance_budget",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "cb03d5fa9c17",
+   "cited_topic": "procurement_tenders",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "3e3468f17199",
+   "cited_topic": "legal_regulatory",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "cfe6168a9c61",
+   "cited_topic": "finance_budget",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "dcd7c1e1c68f",
+   "cited_topic": "physical_security",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "4fd6b3c313f1",
+   "cited_topic": "it_network",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "46f252cea76b",
+   "cited_topic": "training_communications",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "00fd83cf92c6",
+   "cited_topic": "legal_regulatory",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "5e5ba4610537",
+   "cited_topic": "production_reservoir",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "1d1b0a99b19f",
+   "cited_topic": "it_network",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "8b4d1c4b49ef",
+   "cited_topic": "drilling_wells",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "ba9faf551b81",
+   "cited_topic": "maintenance_operations",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "9d6b56f98938",
+   "cited_topic": "maintenance_operations",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "3d652c45b436",
+   "cited_topic": "it_network",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "a461289db296",
+   "cited_topic": "maintenance_operations",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "3778d8d758f3",
+   "cited_topic": "drilling_wells",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "a554e4951a3b",
+   "cited_topic": "drilling_wells",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "e55509dd17d5",
+   "cited_topic": "finance_budget",
+   "cited_level": "top_secret",
+   "rule": null
+  },
+  {
+   "id": "edb4a9dcf8a9",
+   "cited_topic": "hse_incidents",
+   "cited_level": "confidential",
+   "rule": "hse_no_ts"
+  },
+  {
+   "id": "dc12f33335ba",
+   "cited_topic": "legal_regulatory",
+   "cited_level": "confidential",
+   "rule": null
+  },
+  {
+   "id": "ce1a023a4291",
+   "cited_topic": "maintenance_operations",
+   "cited_level": "internal",
+   "rule": null
+  },
+  {
+   "id": "b58a248f58a6",
+   "cited_topic": "it_network",
+   "cited_level": "confidential",
+   "rule": null
+  },
+  {
+   "id": "9c4bfaa28dfd",
+   "cited_topic": "finance_budget",
+   "cited_level": "confidential",
+   "rule": null
+  },
+  {
+   "id": "5f39aff0c531",
+   "cited_topic": "finance_budget",
+   "cited_level": "confidential",
+   "rule": null
+  }
+ ]
+}

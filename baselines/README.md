@@ -52,6 +52,22 @@ python baselines\score_baselines.py --labels benchmark\v1\benchmark_generator_la
 Generator labels are provisional. The numbers for the paper come from the adjudicated human labels of the
 920-row sample once the annotation round closes.
 
+## Classifier experiment (protocol frozen in the Genome, 10 Dec 2026)
+
+Test set: the 460 expert rows (`benchmark/v1/expert_ids.txt`). Training pool: the other 4,140 rows with
+generator labels. Evaluation A (primary) holds each topic out of training in turn; evaluation B trains on
+the whole pool. C is chosen by leave-one-topic-out macro-F1 inside the training rows; thresholds stay at 0.5.
+
+```bat
+python baselines\classifier_experiment.py --features ngram --name ngram --out results
+python baselines\classifier_experiment.py --features embedding --embeddings results\e5_small.npz --name e5small --out results
+python baselines\classifier_report.py --labels GOLD_WITH_TEXT.jsonl --reference results\preds_judge_qwen2.5-7b.jsonl ^
+    --reference results\preds_length_rev2.jsonl results\preds_clf_ngram_A.jsonl results\preds_clf_ngram_B.jsonl
+```
+
+`e5_small.npz` comes from `notebooks/e5_embeddings_benchmark_v1.ipynb` (Colab), which embeds the unlabeled
+benchmark and reads no label. The prediction files are scored with `score_baselines.py` like any other system.
+
 ## Tests
 
 ```bat

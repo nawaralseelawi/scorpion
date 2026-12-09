@@ -181,3 +181,85 @@ def test_length_baseline_learns_length():
         levels.append(lv)
     pred = length_baseline.predict_levels(texts, levels)
     assert sum(p == g for p, g in zip(pred, levels)) / len(levels) > 0.95
+
+
+# ---------- classifier experiment (protocol of 10 Dec 2026) ----------
+
+def _toy_rows():
+    """Three topics x four levels x 6 rows; the level is carried by one word, the topic by another."""
+    words = {"public": "alpha", "internal": "bravo", "confidential": "charlie", "top_secret": "delta"}
+    rows = []
+    for t in ("t1", "t2", "t3"):
+        for lv, w in words.items():
+            for k in range(6):
+                rows.append({"id": f"{t}-{lv}-{k}", "topic": t, "level": lv,
+                             "text": f"{w} {w} note about {t} number {k} for the team"})
+    return rows
+
+
+def test_classifier_experiment_keeps_test_and_held_out_topic_out_of_training(monkeypatch):
+    import numpy as np
+    from baselines import classifier_experiment as ce
+
+    rows = _toy_rows()
+    test_ids = {r["id"] for r in rows if r["id"].endswith("-0")}
+    X = ce.ngram_matrix([r["text"] for r in rows])
+    seen = []
+    real_fit = ce.fit
+
+    def spy(Xtr, y, C):
+        seen.append(Xtr.shape[0])
+        return real_fit(Xtr, y, C)
+
+    monkeypatch.setattr(ce, "fit", spy)
+    probs_a, probs_b, record = ce.run_experiment(rows, test_ids, X, (1.0,))
+    pool = len(rows) - len(test_ids)
+    per_topic_pool = pool // 3
+    assert probs_a.shape == probs_b.shape == (len(test_ids), 4)
+    assert max(seen) == pool                      # the largest fit is the whole pool, never pool + test
+    for t, rec in record["A"].items():
+        assert rec["n_train"] == pool - per_topic_pool and rec["n_test"] == 4
+    assert record["B"]["n_train"] == pool and record["B"]["n_test"] == len(test_ids)
+    test_rows = [r for r in rows if r["id"] in test_ids]
+    truth = [ce.LEVELS.index(r["level"]) for r in test_rows]
+    assert list(np.argmax(probs_b, axis=1)) == truth    # the level word generalises across topics
+    assert list(np.argmax(probs_a, axis=1)) == truth
+
+
+def test_choose_c_prefers_smaller_c_on_ties():
+    from baselines import classifier_experiment as ce
+    import numpy as np
+
+    rows = _toy_rows()
+    X = ce.ngram_matrix([r["text"] for r in rows])
+    y = np.array([ce.LEVELS.index(r["level"]) for r in rows])
+    topics = np.array([r["topic"] for r in rows])
+    best, scores = ce.choose_c(X, y, topics, (8.0, 32.0))
+    assert scores["8.0"] == scores["32.0"] == 1.0 and best == 8.0
+
+
+def test_lookup_classifier_raises_level_inside_engine(tmp_path):
+    import numpy as np
+    from baselines import classifier_experiment as ce
+
+    rows = [{"id": "a", "text": "please summarise the weekly schedule"},
+            {"id": "b", "text": "please summarise the weekly plan"}]
+    probs = np.array([[0.05, 0.05, 0.8, 0.1], [0.9, 0.05, 0.03, 0.02]])
+    out = tmp_path / "p.jsonl"
+    ce.write_engine_preds(out, "scorpion+toy", rows, probs, REPO / "oil_generic_v1.yaml")
+    got = {json.loads(l)["id"]: json.loads(l) for l in out.read_text(encoding="utf-8").splitlines()}
+    assert got["a"]["level"] == "confidential" and got["a"]["intervene"] is True
+    assert got["b"]["level"] == "public" and got["b"]["intervene"] is False
+    assert "text" not in out.read_text(encoding="utf-8")
+
+
+def test_report_metrics():
+    from baselines import classifier_report as cr
+
+    assert cr.auroc([0.9, 0.8], [0.1, 0.2]) == 1.0
+    assert cr.auroc([0.5], [0.5]) == 0.5
+    assert cr.auroc([], [0.1]) is None
+    pos, neg = [0.9, 0.7, 0.3], [0.8, 0.2, 0.1, 0.05]
+    assert cr.recall_at_fpr(pos, neg, 0.0) == 1 / 3     # only 0.9 is above every negative
+    assert cr.recall_at_fpr(pos, neg, 0.25) == 1.0      # one false positive allowed (0.8): threshold 0.3
+    assert cr.f1([(True, True), (True, False), (False, True)]) == 0.5

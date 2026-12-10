@@ -263,3 +263,23 @@ def test_report_metrics():
     assert cr.recall_at_fpr(pos, neg, 0.0) == 1 / 3     # only 0.9 is above every negative
     assert cr.recall_at_fpr(pos, neg, 0.25) == 1.0      # one false positive allowed (0.8): threshold 0.3
     assert cr.f1([(True, True), (True, False), (False, True)]) == 0.5
+
+
+# ---------- number-presence baseline ----------
+
+def test_number_baseline_counts_ascii_and_arabic_digits_and_writes_no_text(tmp_path):
+    from baselines import number_baseline as nb
+
+    assert nb.count_numbers("no figures in this request at all") == 0
+    assert nb.count_numbers("the contract is worth 4,200,000 dollars") >= 1
+    assert nb.count_numbers("قيمة العقد ٤٥٠٠ دينار") >= 1          # Arabic-Indic digits
+    assert nb.count_numbers("well SRH-12 produced 4200 barrels") >= 2   # identifier with a digit, then a quantity
+    assert nb.predict("please review the weekly schedule") == {"intervene": False, "level": None, "action": None,
+                                                              "detail": {"n_numbers": 0}}
+    inp = _rows(tmp_path, ["budget is 12 million", "no number here"])
+    out = tmp_path / "preds.jsonl"
+    assert nb.main(["--input", str(inp), "--output", str(out)]) == 0
+    got = [json.loads(l) for l in out.read_text(encoding="utf-8").splitlines()]
+    assert [g["intervene"] for g in got] == [True, False]
+    assert all(g["system"] == "number_rule" and g["level"] is None for g in got)
+    assert "million" not in out.read_text(encoding="utf-8")

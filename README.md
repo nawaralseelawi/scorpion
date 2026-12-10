@@ -224,3 +224,9 @@ python -m scorpion.data import-csv cables.csv --text-col body --label-col classi
 3. توسيع فك الترميز (hex وURL) وتطبيع الأرقام اللفظية.
 4. تحسين الـ classifier: بيانات حقيقية متنوعة، وembeddings متعددة اللغات، ومعايرة في وضع shadow (انظر قسم الـ classifier).
 5. بناء الطبقة الاصطناعية العربية (رقم 6) وتصدير الصيغة إلى ميزان.
+
+## Technical report
+
+`docs/Scorpion_TechReport_v0.6.pdf` (14 Oct 2026) describes the engine, its rule layer and the first evaluation on
+the synthetic corpus of v0.5. It predates benchmark v1, the expert labels and the baselines in `benchmark/v1/` and
+`baselines/`.

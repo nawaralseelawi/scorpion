@@ -283,3 +283,20 @@ def test_number_baseline_counts_ascii_and_arabic_digits_and_writes_no_text(tmp_p
     assert [g["intervene"] for g in got] == [True, False]
     assert all(g["system"] == "number_rule" and g["level"] is None for g in got)
     assert "million" not in out.read_text(encoding="utf-8")
+
+
+# ---------- gold file for scoring ----------
+
+def test_make_gold_joins_released_expert_labels_with_benchmark_fields(tmp_path):
+    from baselines import make_gold
+
+    out = tmp_path / "gold.jsonl"
+    assert make_gold.main(["--output", str(out)]) == 0
+    rows = [json.loads(l) for l in out.read_text(encoding="utf-8").splitlines()]
+    expert_ids = {l.strip() for l in (REPO / "benchmark" / "v1" / "expert_ids.txt").read_text().splitlines() if l.strip()}
+    assert {r["id"] for r in rows} == expert_ids and len(rows) == 460
+    assert all(r["level"] in LEVELS and r["text"] and r["lang_mode"] and r["topic"] for r in rows)
+    with pytest.raises(SystemExit):
+        make_gold.join([{"id": "missing-id", "level": "public"}], [])
+    with pytest.raises(SystemExit):
+        make_gold.join([{"id": rows[0]["id"], "level": "secret"}], rows)

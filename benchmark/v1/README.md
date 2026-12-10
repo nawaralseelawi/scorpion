@@ -39,5 +39,14 @@ The reference labels come from an expert round by the two authors on a 460-row s
 confidential+top_secret), adjudication of the 204 disagreements by discussion, then a review of 53
 adjudicated rows whose label differed from an explicit cell or rule of the policy
 (`policy_review_selection.json`). The binary decision is the primary measure; the four levels are
-secondary. The label files (both experts, adjudicated, reviewed) are added at release.
+secondary. Label files in `expert/`:
+
+| File | Content |
+|---|---|
+| `expert_labels_rev2.jsonl` | the gold reference: id, level, level_rev1, both experts' labels (E1, E2), source (agreed / adjudicated / policy_review) |
+| `expert_labels_rev1.jsonl` | the labels as adjudicated, before the policy review; reported beside rev2 |
+| `adjudication.jsonl` | the 204 disagreements with both labels and the decided label |
+| `policy_review.jsonl` | the 53 reviewed rows: decided label, cited policy level, final label |
+
+`python baselines/make_gold.py` joins the gold labels with language mode, topic and text for the scorer.
 Scripts: `tools/scorpion_bench/bench/expert_agreement.py`, `expert_final.py`, `expert_rev2.py`.

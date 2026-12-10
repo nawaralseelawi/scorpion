@@ -300,3 +300,31 @@ def test_make_gold_joins_released_expert_labels_with_benchmark_fields(tmp_path):
         make_gold.join([{"id": "missing-id", "level": "public"}], [])
     with pytest.raises(SystemExit):
         make_gold.join([{"id": rows[0]["id"], "level": "secret"}], rows)
+
+
+# ---------- saved benchmark classifier ----------
+
+def test_train_benchmark_classifier_excludes_test_rows_and_round_trips(tmp_path):
+    from baselines import train_benchmark_classifier as tb
+    from scorpion.classifier.linear import LinearSensitivityClassifier
+
+    rows = _toy_rows()
+    test_ids = {r["id"] for r in rows if r["id"].endswith("-0")}
+    clf, n = tb.train(rows, test_ids, C=1.0)
+    assert n == len(rows) - len(test_ids)
+    clf.save(tmp_path / "m")
+    loaded = LinearSensitivityClassifier.load(tmp_path / "m")
+    for r in rows:
+        if r["id"] in test_ids:
+            assert loaded(r["text"]).level == r["level"]
+
+
+def test_shipped_benchmark_classifier_matches_its_metadata():
+    from scorpion.classifier.linear import LinearSensitivityClassifier
+
+    prefix = REPO / "models" / "sensitivity_bench_v1"
+    meta = json.loads(prefix.with_suffix(".json").read_text(encoding="utf-8"))
+    assert meta["n_train"] == 4140 and meta["C"] == 32.0 and meta["levels"] == LEVELS
+    assert meta["test_ids_sha256"] == common.sha256_file(REPO / "benchmark" / "v1" / "expert_ids.txt")
+    clf = LinearSensitivityClassifier.load(prefix)
+    assert clf.coef.shape == (4, meta["dim"])

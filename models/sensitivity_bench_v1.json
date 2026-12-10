@@ -1,0 +1,21 @@
+{
+  "trained_on": "benchmark v1 minus the expert test set, generator labels",
+  "n_train": 4140,
+  "C": 32.0,
+  "benchmark_sha256": "646cc8360ed33c41351601902bfdc9b07276fb585c10a3f181a34d0afaf73e62",
+  "test_ids_sha256": "52f471cd6beb1b64d95394c5e8e9d4a576d0415d033aadbd11d940d532c17bcb",
+  "format": 1,
+  "feature_version": 1,
+  "dim": 32768,
+  "levels": [
+    "public",
+    "internal",
+    "confidential",
+    "top_secret"
+  ],
+  "thresholds": {
+    "internal": 0.5,
+    "confidential": 0.5,
+    "top_secret": 0.5
+  }
+}

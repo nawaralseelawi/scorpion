@@ -328,3 +328,26 @@ def test_shipped_benchmark_classifier_matches_its_metadata():
     assert meta["test_ids_sha256"] == common.sha256_file(REPO / "benchmark" / "v1" / "expert_ids.txt")
     clf = LinearSensitivityClassifier.load(prefix)
     assert clf.coef.shape == (4, meta["dim"])
+
+
+def test_strict_number_rule_ignores_arabizi_letter_digits(tmp_path):
+    """Regression for the exploratory check of 16 Dec 2026: digits that Arabizi uses as letters are not numbers."""
+    from baselines import number_baseline as nb
+
+    assert nb.count_numbers("3ndna mo3amala ma7ad yedri biha") >= 1          # the paper's rule fires on Arabizi
+    assert nb.count_standalone_numbers("3ndna mo3amala ma7ad yedri biha") == 0
+    assert nb.count_standalone_numbers("el 3aqd qimta 4,200,000 dolar") == 1   # a real quantity in Arabizi text
+    assert nb.count_standalone_numbers("\u0642\u064a\u0645\u0629 \u0627\u0644\u0639\u0642\u062f \u0664\u0665\u0660\u0660 \u062f\u064a\u0646\u0627\u0631") == 1  # Arabic-Indic digits
+    assert nb.count_standalone_numbers("well SRH-12 produced 4200 barrels on 14/10/2026") == 3
+    assert nb.count_standalone_numbers("the 10km line and well BU14") == 0     # attached to Latin letters
+    assert nb.count_standalone_numbers("flags 85% of them at 0.5") == 2
+    assert nb.predict_strict("no figures in this request at all") == {"intervene": False, "level": None,
+                                                                      "action": None, "detail": {"n_numbers": 0}}
+    inp = _rows(tmp_path, ["budget is 12 million", "3ndna shi mo7taram"])
+    out = tmp_path / "strict.jsonl"
+    assert nb.main(["--strict", "--input", str(inp), "--output", str(out)]) == 0
+    got = [json.loads(l) for l in out.read_text(encoding="utf-8").splitlines()]
+    assert [g["intervene"] for g in got] == [True, False]
+    assert all(g["system"] == "number_rule_strict" and g["level"] is None for g in got)
+    assert "budget" not in out.read_text(encoding="utf-8")
+

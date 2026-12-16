@@ -4,6 +4,26 @@
 
 هذه النسخة هي **المحرك فقط** (مكتبة Python). لا تتضمن بوابة API ولا واجهة. يُربط لاحقاً كـ guardrail في بوابة مثل LiteLLM أو في تطبيق الواجهة الموحدة.
 
+## Paper and citation
+
+The benchmark, the expert labels and the experiments in this repository are described in:
+
+> Mustafa S. Aljumaily and Nawar S. Alseelawi. *Sensitivity Is Not a Topic: A Topic-Decorrelated Arabic-English Benchmark for Prompt Data-Leakage Guardrails and the Shortcut It Still Contains.* arXiv:2612.23242 [cs.CR], 14 December 2026. <https://arxiv.org/abs/2612.23242>
+
+The paper is under review at a journal; this entry will be updated when a journal reference exists. If you use the benchmark, the labels or the code, please cite the paper:
+
+```bibtex
+@misc{aljumaily2026sensitivity,
+  author        = {Aljumaily, Mustafa S. and Alseelawi, Nawar S.},
+  title         = {Sensitivity Is Not a Topic: A Topic-Decorrelated {Arabic}-{English} Benchmark for Prompt Data-Leakage Guardrails and the Shortcut It Still Contains},
+  year          = {2026},
+  eprint        = {2612.23242},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CR},
+  doi           = {10.48550/arXiv.2612.23242}
+}
+```
+
 ## التشغيل السريع
 
 ```bash

@@ -237,14 +237,6 @@ python -m scorpion.data import-csv cables.csv --text-col body --label-col classi
 - **بيانات الاعتماد تُحظر لكل الوجهات** (حتى النموذج المحلي)، وهذا اختيار مقترح وليس سياسة معتمدة.
 - **هوية الموظف ودوره:** الحقل `user_role` مدعوم في القواعد، لكن ربطه بـ SSO يتم في البوابة.
 
-## الخطوات التالية المقترحة لنوار
-
-1. اختيار البوابة (LiteLLM أو غيرها) وكتابة guardrail صغير يستدعي `Scorpion.inspect`.
-2. إضافة فحص الردود ومخرجات الأدوات بنفس المحرك.
-3. توسيع فك الترميز (hex وURL) وتطبيع الأرقام اللفظية.
-4. تحسين الـ classifier: بيانات حقيقية متنوعة، وembeddings متعددة اللغات، ومعايرة في وضع shadow (انظر قسم الـ classifier).
-5. بناء الطبقة الاصطناعية العربية (رقم 6) وتصدير الصيغة إلى ميزان.
-
 ## Technical report
 
 `docs/Scorpion_TechReport_v0.6.pdf` (14 Oct 2026) describes the engine, its rule layer and the first evaluation on

@@ -1,0 +1,11 @@
+# Library versions for rerunning the classifier experiments of the paper (arXiv:2612.23242).
+# Checked on 16 Dec 2026 with Python 3.13:
+#   * the embedding classifier (evaluations A and B) reproduces the paper's binary rows exactly with
+#     scikit-learn 1.5.2, 1.6.1, 1.7.2 and 1.8.0, and does not with scikit-learn 1.9.1;
+#   * the n-gram classifier reproduces the paper's binary row of evaluation A exactly; its other cells
+#     (four-level scores, evaluation B) differ from the paper in the third decimal in this environment.
+# See "Reproducibility notes" in baselines/README.md.
+scikit-learn==1.8.0
+scipy==1.18.1
+numpy==2.5.5
+pyyaml

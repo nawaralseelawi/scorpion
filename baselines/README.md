@@ -73,3 +73,29 @@ benchmark and reads no label. The prediction files are scored with `score_baseli
 ```bat
 python -m pytest -q baselines\tests
 ```
+
+## Reproducibility notes (16 Dec 2026)
+
+The classifier numbers depend on the numerical libraries in the third decimal. `requirements-experiments.txt`
+in the repository root pins the environment used for the checks below (Python 3.13, scikit-learn 1.8.0,
+scipy 1.18.1, numpy 2.5.5).
+
+* Embedding classifier, evaluations A and B: the binary rows of the paper are reproduced exactly with
+  scikit-learn 1.5.2, 1.6.1, 1.7.2 and 1.8.0. With scikit-learn 1.9.1 evaluation A gives recall 0.962 and
+  F1 0.899 where the paper reports 0.968 and 0.902.
+* n-gram classifier: the binary row of evaluation A is reproduced exactly (recall 0.946, FPR 0.113,
+  F1 0.896). In the pinned environment the four-level scores of evaluation A are QWK 0.824 and accuracy
+  0.685 (paper: 0.826 and 0.689), and evaluation B gives recall 0.962, FPR 0.131, F1 0.893 (paper: 0.968,
+  0.124, 0.900). The selected regularization constant is the largest of the grid and the solver stops at
+  `max_iter=2000`, so the fit is sensitive to the library build. The library versions of the original run
+  of 10 Dec 2026 were not recorded.
+* No ranking and no conclusion of the paper changes with these differences.
+
+## Strict number rule (exploratory, 16 Dec 2026)
+
+`python baselines/number_baseline.py --strict` counts only standalone numbers and ignores the digits that
+Arabizi uses as letters. On the 460 gold prompts it reaches recall 0.946, FPR 0.142 and F1 0.878, against
+F1 0.779 for the rule reported in the paper. The paired F1 difference between the n-gram classifier of
+evaluation A and this rule is +0.018 with a 95% interval from -0.007 to +0.044, which includes zero. This
+check was made after the paper was submitted and is not part of its protocol.
+

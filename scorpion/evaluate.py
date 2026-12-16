@@ -3,8 +3,7 @@
 Input: JSONL, one sample per line:
   {"id": "...", "text": "...", "destination": "cloud",
    "expect": {"types": ["email"], "level": "internal", "action": "redact"}}
-This is the seed of benchmark layer 6 (synthetic Arabic); the same format can be
-exported to Mizan later.
+This is the seed of benchmark layer 6 (synthetic Arabic).
 """
 from __future__ import annotations
 

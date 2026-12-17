@@ -7,8 +7,9 @@ they were added after the protocol results were seen and are reported as explora
 3. A one-line rule, "the text contains at least k number tokens", scored against the gold labels and
    against generator labels on the whole benchmark.
 
-  python baselines/exploratory_checks.py RESULTS_DIR GOLD_DIR EMBEDDINGS_DIR
-  (GOLD_DIR holds expert_labels_final_rev2.jsonl; EMBEDDINGS_DIR holds e5_small.npz)
+  python baselines/exploratory_checks.py RESULTS_DIR GOLD_DIR EMBEDDINGS_DIR [TOL MAX_ITER]
+  (GOLD_DIR holds expert_labels_final_rev2.jsonl; EMBEDDINGS_DIR holds e5_small.npz; the paper from
+  draft 0.7 on uses TOL 1e-8 and MAX_ITER 100000, the defaults are 1e-4 and 2000)
 """
 import collections, json, sys
 import numpy as np
@@ -17,6 +18,8 @@ from baselines import classifier_experiment as ce
 from scorpion.classifier.features import DEFAULT_DIM, tokens, _h
 
 R, A, E = sys.argv[1:4]
+if len(sys.argv) > 4:
+    ce.set_solver(float(sys.argv[4]), int(sys.argv[5]) if len(sys.argv) > 5 else ce.MAX_ITER)
 rows = ce.read_jsonl(ce.REPO / "benchmark/v1/benchmark_generator_labels.jsonl")
 gold = {r["id"]: r["level"] for r in ce.read_jsonl(__import__("pathlib").Path(A) / "expert_labels_final_rev2.jsonl")}
 y = np.array([ce.LEVELS.index(r["level"]) for r in rows])

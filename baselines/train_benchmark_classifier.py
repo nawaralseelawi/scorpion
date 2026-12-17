@@ -4,7 +4,9 @@ Trains on the benchmark rows outside the expert test set (generator labels), wit
 protocol selected for evaluation B (32), and writes PREFIX.npz and PREFIX.json. The saved model is what
 `run_scorpion.py --classifier PREFIX` loads, e.g. to time the engine with its classifier on another machine.
 
-  python baselines/train_benchmark_classifier.py --out models/sensitivity_bench_v1
+The shipped model is fitted to a solver tolerance of 1e-8, the setting of the paper from draft 0.7 on:
+
+  python baselines/train_benchmark_classifier.py --tol 1e-8 --max-iter 100000 --out models/sensitivity_bench_v1
 """
 from __future__ import annotations
 
@@ -39,12 +41,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--benchmark", type=Path, default=REPO / "benchmark" / "v1" / "benchmark_generator_labels.jsonl")
     ap.add_argument("--test-ids", type=Path, default=REPO / "benchmark" / "v1" / "expert_ids.txt")
     ap.add_argument("--out", type=Path, default=REPO / "models" / "sensitivity_bench_v1")
+    ap.add_argument("--tol", type=float, default=ce.DEFAULT_TOL, help="solver tolerance (shipped model: 1e-8)")
+    ap.add_argument("--max-iter", type=int, default=ce.MAX_ITER, help="solver iteration limit (with 1e-8: 100000)")
     args = ap.parse_args(argv)
+    ce.set_solver(args.tol, args.max_iter)
     rows = ce.read_jsonl(args.benchmark)
     test_ids = {line.strip() for line in args.test_ids.read_text(encoding="utf-8").splitlines() if line.strip()}
     clf, n = train(rows, test_ids)
     clf.save(args.out, extra_meta={
         "trained_on": "benchmark v1 minus the expert test set, generator labels", "n_train": n, "C": PROTOCOL_C,
+        "tol": ce.SOLVER["tol"], "max_iter": ce.SOLVER["max_iter"],
         "benchmark_sha256": sha256_file(args.benchmark), "test_ids_sha256": sha256_file(args.test_ids)})
     print(f"trained on {n} rows -> {args.out}.npz / .json")
     return 0

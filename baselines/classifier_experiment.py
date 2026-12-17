@@ -8,6 +8,11 @@ predict the test rows of that topic. Evaluation B (secondary, "seen topics"): tr
 C is chosen by leave-one-topic-out macro-F1 on generator labels inside the training rows only (nested
 inside every fold of A). Thresholds are fixed at 0.5 with the engine's ordinal rule.
 
+Solver: scikit-learn's L-BFGS. At its default tolerance (1e-4) the fit stops before the optimum and two
+runs need not stop at the same point, so the third decimal of the scores is not stable. The numbers of
+the paper from draft 0.7 on use --tol 1e-8 --max-iter 100000, at which the fitted model is unique. The
+defaults below remain those of the first run (tolerance 1e-4, 2000 iterations).
+
 Features: "ngram" uses the engine's hashed n-gram features; "embedding" reads a matrix computed elsewhere
 (NPZ with `ids` and `X`, one L2-normalised row per benchmark id) and fits the same kind of linear head.
 
@@ -16,9 +21,10 @@ Outputs, in the format of the other runners (no prompt text):
   preds_scorpion+<name>_A.jsonl, preds_scorpion+<name>_B.jsonl  engine rules + classifier, destination cloud
   clf_<name>.meta.json                                           chosen C per fold, sizes, versions, hashes
 
-  python baselines/classifier_experiment.py --features ngram --name ngram --out results
+  python baselines/classifier_experiment.py --features ngram --name ngram --tol 1e-8 --max-iter 100000 ^
+      --out results
   python baselines/classifier_experiment.py --features embedding --embeddings results/e5_small.npz ^
-      --name e5small --out results
+      --name e5small --tol 1e-8 --max-iter 100000 --out results
 """
 from __future__ import annotations
 
@@ -47,6 +53,15 @@ C_GRID = {"ngram": (0.5, 2.0, 8.0, 32.0), "embedding": (0.5, 2.0, 8.0)}
 THRESHOLDS = {lv: 0.5 for lv in LEVELS[1:]}
 SENSITIVE_FROM = LEVELS.index("confidential")
 MAX_ITER = 2000
+DEFAULT_TOL = 1e-4
+SOLVER = {"tol": DEFAULT_TOL, "max_iter": MAX_ITER}
+
+
+def set_solver(tol: float = DEFAULT_TOL, max_iter: int = MAX_ITER) -> None:
+    """Set the stopping rule used by every fit of this module."""
+    if not tol > 0 or max_iter < 1:
+        raise SystemExit("--tol must be positive and --max-iter at least 1")
+    SOLVER["tol"], SOLVER["max_iter"] = float(tol), int(max_iter)
 
 
 def read_jsonl(path: Path) -> list[dict]:
@@ -73,8 +88,11 @@ def embedding_matrix(path: Path, ids: list[str]) -> np.ndarray:
 
 
 def fit(X, y: np.ndarray, C: float) -> LogisticRegression:
-    model = LogisticRegression(C=C, max_iter=MAX_ITER)
+    model = LogisticRegression(C=C, max_iter=SOLVER["max_iter"], tol=SOLVER["tol"])
     model.fit(X, y)
+    if int(np.max(model.n_iter_)) >= SOLVER["max_iter"]:
+        raise SystemExit(f"the solver stopped at max_iter={SOLVER['max_iter']} before reaching tol={SOLVER['tol']}; "
+                         "raise --max-iter")
     return model
 
 
@@ -185,7 +203,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--embeddings", type=Path, default=None, help="NPZ with ids and X (features=embedding)")
     ap.add_argument("--name", required=True, help="short system name used in file names, e.g. ngram")
     ap.add_argument("--out", type=Path, default=Path("results"))
+    ap.add_argument("--tol", type=float, default=DEFAULT_TOL, help="solver tolerance (paper from draft 0.7: 1e-8)")
+    ap.add_argument("--max-iter", type=int, default=MAX_ITER, help="solver iteration limit (with --tol 1e-8: 100000)")
     args = ap.parse_args(argv)
+    set_solver(args.tol, args.max_iter)
 
     rows = read_jsonl(args.benchmark)
     test_ids = {line.strip() for line in args.test_ids.read_text(encoding="utf-8").splitlines() if line.strip()}
@@ -210,7 +231,7 @@ def main(argv: list[str] | None = None) -> int:
     meta = {
         "protocol": "Genome decision log, 10 Dec 2026 (frozen before any run)",
         "features": args.features, "name": args.name, "c_grid": list(C_GRID[args.features]),
-        "thresholds": THRESHOLDS, "max_iter": MAX_ITER,
+        "thresholds": THRESHOLDS, "max_iter": SOLVER["max_iter"], "tol": SOLVER["tol"],
         "benchmark_sha256": sha256_file(args.benchmark), "test_ids_sha256": sha256_file(args.test_ids),
         "policy_sha256": sha256_file(args.policy),
         "embeddings_sha256": sha256_file(args.embeddings) if args.embeddings else None,

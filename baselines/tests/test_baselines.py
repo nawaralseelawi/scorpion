@@ -302,6 +302,32 @@ def test_make_gold_joins_released_expert_labels_with_benchmark_fields(tmp_path):
         make_gold.join([{"id": rows[0]["id"], "level": "secret"}], rows)
 
 
+def test_solver_tolerance_reaches_the_fit_and_an_unconverged_fit_stops(monkeypatch):
+    import numpy as np
+    import pytest
+    from baselines import classifier_experiment as ce
+
+    rows = _toy_rows()
+    X = ce.ngram_matrix([r["text"] for r in rows])
+    y = np.array([ce.LEVELS.index(r["level"]) for r in rows])
+    monkeypatch.setitem(ce.SOLVER, "tol", ce.DEFAULT_TOL)
+    monkeypatch.setitem(ce.SOLVER, "max_iter", ce.MAX_ITER)
+    loose = ce.fit(X, y, 32.0)
+    assert loose.tol == ce.DEFAULT_TOL and loose.max_iter == ce.MAX_ITER     # defaults are those of the first run
+    ce.set_solver(1e-8, 100000)
+    tight = ce.fit(X, y, 32.0)
+    assert tight.tol == 1e-8 and int(tight.n_iter_.max()) >= int(loose.n_iter_.max())
+    ce.set_solver(1e-10, 100000)
+    tighter = ce.fit(X, y, 32.0)
+    assert ce.decide(ce.proba(tight, X)) == ce.decide(ce.proba(tighter, X))   # decisions are stable once converged
+    assert float(np.abs(tight.coef_ - tighter.coef_).max()) < 1e-3
+    ce.set_solver(1e-8, 1)
+    with pytest.raises(SystemExit, match="max_iter"):
+        ce.fit(X, y, 32.0)
+    with pytest.raises(SystemExit):
+        ce.set_solver(0.0, 10)
+
+
 # ---------- saved benchmark classifier ----------
 
 def test_train_benchmark_classifier_excludes_test_rows_and_round_trips(tmp_path):
@@ -325,6 +351,7 @@ def test_shipped_benchmark_classifier_matches_its_metadata():
     prefix = REPO / "models" / "sensitivity_bench_v1"
     meta = json.loads(prefix.with_suffix(".json").read_text(encoding="utf-8"))
     assert meta["n_train"] == 4140 and meta["C"] == 32.0 and meta["levels"] == LEVELS
+    assert meta["tol"] == 1e-8 and meta["max_iter"] == 100000      # the setting of the paper from draft 0.7 on
     assert meta["test_ids_sha256"] == common.sha256_file(REPO / "benchmark" / "v1" / "expert_ids.txt")
     clf = LinearSensitivityClassifier.load(prefix)
     assert clf.coef.shape == (4, meta["dim"])
